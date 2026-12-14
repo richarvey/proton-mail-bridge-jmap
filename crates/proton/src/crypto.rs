@@ -103,6 +103,7 @@ pub fn unlock(
 
 pub(crate) struct Keyring<P: PGPProviderSync> {
     pub(crate) provider: P,
+    pub(crate) user: UnlockedUserKeys<P>,
     pub(crate) addresses: HashMap<String, UnlockedAddressKeys<P>>,
 }
 
@@ -140,6 +141,7 @@ impl<P: PGPProviderSync> Keyring<P> {
         }
         Ok(Self {
             provider,
+            user: user_unlocked,
             addresses: map,
         })
     }

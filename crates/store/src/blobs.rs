@@ -53,3 +53,30 @@ impl Store {
         })
     }
 }
+
+impl Store {
+    /// Remembers a sent message (hash of content + recipients) for 30 minutes,
+    /// so a client's copy into Sent resolves to Proton's own sent copy.
+    pub fn record_sent(&self, account: &str, hash: &str, proton_id: &str) -> Result<()> {
+        self.with(|c| {
+            c.execute(
+                "INSERT INTO sent_recorder(account_id, hash, proton_id, at) VALUES (?1, ?2, ?3, ?4) \
+                 ON CONFLICT(account_id, hash) DO UPDATE SET proton_id = excluded.proton_id, at = excluded.at",
+                params![account, hash, proton_id, now()],
+            )?;
+            c.execute("DELETE FROM sent_recorder WHERE at < ?1", [now() - 1800])?;
+            Ok(())
+        })
+    }
+
+    pub fn find_sent(&self, account: &str, hash: &str) -> Result<Option<String>> {
+        self.with(|c| {
+            Ok(c.query_row(
+                "SELECT proton_id FROM sent_recorder WHERE account_id = ?1 AND hash = ?2 AND at >= ?3",
+                params![account, hash, now() - 1800],
+                |r| r.get(0),
+            )
+            .optional()?)
+        })
+    }
+}

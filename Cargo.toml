@@ -26,10 +26,8 @@ proton-crypto-account = { version = "=0.20.1", default-features = false, feature
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "sync", "time", "signal", "fs", "net", "io-util"] }
 futures = "0.3"
 axum = { version = "0.8", features = ["macros"] }
-tower-http = { version = "0.7", features = ["limit", "trace"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "multipart", "http2", "cookies", "query"] }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12", "logging"] }
-tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12"] }
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem", "crypto"] }
 rusqlite = { version = "0.44", features = ["bundled-sqlcipher-vendored-openssl"] }
 serde = { version = "1", features = ["derive"] }
@@ -55,7 +53,6 @@ mail-builder = "2.0"
 rust-embed = "8.14"
 axum-server = { version = "0.9", default-features = false, features = ["tls-rustls-no-provider"] }
 rpassword = "7.5"
-url = "2.5"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

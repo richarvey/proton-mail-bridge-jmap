@@ -4,104 +4,16 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::net::SocketAddr;
-use std::sync::Arc;
 use std::time::Duration;
+
+mod common;
+use common::{harness, raw};
 
 use jmap_client::client::{Client, Credentials};
 use jmap_client::email;
 use jmap_client::mailbox::Role;
-use pmbj_engine::login::{LoginSession, LoginStep};
-use pmbj_engine::{Engine, EngineConfig};
-use pmbj_jmap::{AppState, Limits};
-use pmbj_proton::ProtonConfig;
-use pmbj_store::{MasterKey, Store};
-use pmbj_testkit::{FakeProton, FakeUser, sample_message, skip};
-use secrecy::SecretString;
-use serde_json::{Value, json};
-
-pub struct Harness {
-    pub engine: Arc<Engine>,
-    pub addr: SocketAddr,
-    pub token: String,
-    pub account_id: String,
-    pub user: FakeUser,
-    pub fake: FakeProton,
-}
-
-pub async fn harness(fake: FakeProton, prefix: &str, messages: usize) -> Harness {
-    let user = fake.create_user(prefix).await;
-    for i in 0..messages {
-        let raw = sample_message(
-            "bob@example.org",
-            &user.email,
-            &format!("Hello {i}"),
-            &format!("body number {i}"),
-            &format!("h{i}@x"),
-        );
-        fake.import(&user, &raw, &["0"], true).await;
-    }
-    let store = Arc::new(Store::open_in_memory(&MasterKey::generate()).unwrap());
-    let engine = Engine::new(
-        store,
-        EngineConfig {
-            proton: ProtonConfig {
-                base_url: fake.api_url.clone(),
-                ..ProtonConfig::default()
-            },
-            poll_interval: Duration::from_millis(300),
-            sync_page_size: 50,
-            index_bodies: false,
-        },
-    );
-    let (_s, step) = LoginSession::start(
-        engine.clone(),
-        &user.username,
-        SecretString::from(user.password.clone()),
-        None,
-        "e2e",
-    )
-    .await
-    .unwrap();
-    let LoginStep::Done { account, token } = step else {
-        panic!("unexpected {step:?}")
-    };
-    engine.reconcile().await.unwrap();
-    for _ in 0..100 {
-        if engine.store().account(&account.id).unwrap().sync_messages {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(100)).await;
-    }
-    let app = pmbj_jmap::router(AppState {
-        engine: engine.clone(),
-        limits: Limits::default(),
-        public_url: None,
-        tls: false,
-    });
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let addr = listener.local_addr().unwrap();
-    tokio::spawn(async move { axum::serve(listener, app).await });
-    Harness {
-        engine,
-        addr,
-        token,
-        account_id: account.id.clone(),
-        user,
-        fake,
-    }
-}
-
-pub async fn raw(h: &Harness, body: Value) -> (u16, Value) {
-    let res = reqwest::Client::new()
-        .post(format!("http://{}/jmap/api", h.addr))
-        .bearer_auth(&h.token)
-        .json(&body)
-        .send()
-        .await
-        .unwrap();
-    (res.status().as_u16(), res.json().await.unwrap())
-}
+use pmbj_testkit::{FakeProton, sample_message, skip};
+use serde_json::json;
 
 #[tokio::test]
 async fn read_path_with_jmap_client() {

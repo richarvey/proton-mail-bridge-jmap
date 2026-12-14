@@ -14,6 +14,7 @@ use tokio::sync::{RwLock, broadcast};
 
 pub mod account;
 pub mod body;
+pub mod compose;
 pub mod convert;
 pub mod events;
 pub mod login;

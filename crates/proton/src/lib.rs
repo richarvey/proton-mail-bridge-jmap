@@ -6,6 +6,7 @@
 //! pure-Rust OpenPGP backend only.
 
 pub mod api;
+pub mod api_send;
 pub mod auth;
 pub mod crypto;
 pub mod crypto_send;
