@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Desktop builds on hosted macOS/Windows/Linux runners (used by the GitHub
+# mirror; the Forgejo instance has Linux runners only).
+name: desktop
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      # rustup is preinstalled; rust-toolchain.toml pins 1.100.1.
+      - name: Perl for vendored OpenSSL (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: choco install strawberryperl -y
+      - name: Build
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --release --locked -p proton-mail-bridge-jmap-desktop
+          cargo test --locked -p proton-mail-bridge-jmap-desktop
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh packaging/macos/make-app.sh
+          cd target/release && zip -qr "proton-mail-bridge-jmap-desktop-macos.zip" "Proton Mail Bridge JMAP.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ runner.os }}
+          path: |
+            target/release/proton-mail-bridge-jmap-desktop
+            target/release/proton-mail-bridge-jmap-desktop.exe
+            target/release/proton-mail-bridge-jmap-desktop-macos.zip
+          if-no-files-found: ignore

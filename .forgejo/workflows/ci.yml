@@ -36,6 +36,22 @@ jobs:
           set -euo pipefail
           cargo test --workspace --locked
 
+  desktop-linux:
+    runs-on: docker
+    container:
+      image: rust:1.100-trixie
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - name: Build the desktop tray app (Linux, no GTK needed)
+        run: |
+          set -euo pipefail
+          cargo build --release --locked -p proton-mail-bridge-jmap-desktop
+          cargo test --locked -p proton-mail-bridge-jmap-desktop
+      - uses: https://code.forgejo.org/actions/upload-artifact@v3
+        with:
+          name: desktop-linux
+          path: target/release/proton-mail-bridge-jmap-desktop
+
   # Integration tests against go-proton-api's fake server need Docker on the
   # runner. Enable by setting the repository variable PMBJ_INTEGRATION=true.
   integration:

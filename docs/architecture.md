@@ -62,7 +62,9 @@ crates/
                  import, send preferences and send pipeline
   jmap/          session, envelope, dispatch, back-references, methods, push
   web/           admin UI (server-rendered HTML, no JS)
-  bin/           the `proton-mail-bridge-jmap` binary: clap CLI, TLS, serve
+  server/        builds and runs the server (engine, routes, TLS); shared by both binaries
+  bin/           the `proton-mail-bridge-jmap` binary: clap CLI
+  desktop/       the `proton-mail-bridge-jmap-desktop` tray app (macOS, Linux, Windows)
   testkit/       test helpers for the fake Proton server (dev only)
 tests/fake-proton/   Go main wrapping go-proton-api's fake server (Docker, tests only)
 ```
@@ -422,5 +424,6 @@ Phase 0 review answers (2026-12-14) are recorded at the end of
 - **Fake server:** the Docker build patches go-proton-api's server to use a
   10-byte SRP salt (the real API's size, enforced by proton-srp) and the
   harness serialises key generation. See `tests/fake-proton/README.md`.
-- **Desktop tray build:** not built in v1; the admin UI provides the GUI
-  functions on every platform.
+- **Desktop tray app:** `crates/desktop`, binary `proton-mail-bridge-jmap-desktop`
+  (see ADR 0005 update). Serving moved into `crates/server` so the CLI and the
+  desktop app share one code path.

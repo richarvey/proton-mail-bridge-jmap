@@ -28,3 +28,15 @@ in Docker (research 04 §7).
 ## Consequences
 The static, headless binary has every GUI function. The desktop build is
 small, and its only job is integrating with the OS.
+
+## Update (as built)
+
+The desktop app is a separate binary, `proton-mail-bridge-jmap-desktop`, so the
+CLI and Docker builds stay free of GUI crates. It runs the server in-process and
+uses `tray-icon`. On Linux it uses the KSNI (StatusNotifierItem over D-Bus) backend,
+which is pure Rust and needs no GTK or libappindicator. On macOS and Windows a `tao` event
+loop drives the native tray. The dashboard opens through single-use, 60-second
+sign-in links on a loopback-only plain-HTTP admin port. The database key lives in
+the OS keychain (`keyring`). Linux was tested over a private D-Bus session,
+including menu clicks. Windows was cross-checked with MinGW (`cargo check`).
+macOS has not been built yet; `.github/workflows/desktop.yml` builds it on hosted runners.

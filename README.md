@@ -83,6 +83,33 @@ aerc must trust the certificate, for example `SSL_CERT_FILE=/path/to/pmbj.pem ae
 (or add it to your system trust store, or use a reverse proxy with a public
 certificate).
 
+## Desktop app (macOS, Linux, Windows)
+
+`proton-mail-bridge-jmap-desktop` runs the same server in the background and
+puts an icon in the menu bar (macOS), notification area (Windows) or system
+tray (Linux, via StatusNotifierItem; no GTK needed). Its menu shows the sync
+status and opens the dashboard already signed in (a single-use link), adds a
+Proton account, downloads the TLS certificate or shows the JMAP address.
+
+```sh
+cargo build --release -p proton-mail-bridge-jmap-desktop
+target/release/proton-mail-bridge-jmap-desktop
+```
+
+- The database key is created on first run and kept in the OS keychain
+  (macOS Keychain, Windows Credential Manager, Linux Secret Service). Without a
+  keychain it falls back to a 0600 `master.key` in the data directory. An
+  existing CLI key file or `PMBJ_KEY_FILE` / `PMBJ_PASSPHRASE` are honoured,
+  so the CLI and the desktop app can share one database.
+- JMAP is served on `https://localhost:8443` (self-signed, as for `serve`) and
+  the dashboard on `http://localhost:8444/admin`, loopback only, so the
+  browser shows no certificate warning. Change with `PMBJ_LISTEN` and
+  `PMBJ_ADMIN_LISTEN`.
+- Logs go to `desktop.log` in the data directory.
+- Start at login: macOS System Settings → General → Login Items; Windows
+  `shell:startup`; Linux copy `packaging/linux/*.desktop` to `~/.config/autostart/`.
+- macOS bundle: `sh packaging/macos/make-app.sh` after the release build.
+
 ## The admin web UI (the GUI)
 
 `https://127.0.0.1:8443/admin` gives the same functions as the CLI: add a Proton
@@ -148,7 +175,8 @@ blob upload/download and EventSource push.
 - `Email/set` create accepts `textBody`/`htmlBody`/`attachments`, not arbitrary
   `bodyStructure` (upload a raw message and use `Email/import` for full control).
 - Split address mode (one JMAP account per Proton address) is not supported.
-- The desktop tray build is not available yet; the admin UI covers its functions.
+- The desktop app has been run and tested on Linux only. The macOS and Windows
+  builds use the same code with each platform's native tray, but have not been run yet.
 
 ## Development
 

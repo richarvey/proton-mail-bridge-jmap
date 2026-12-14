@@ -1,0 +1,37 @@
+[package]
+name = "proton-mail-bridge-jmap-desktop"
+description = "Desktop tray app: runs the server and adds a system tray icon (macOS, Linux, Windows)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "proton-mail-bridge-jmap-desktop"
+path = "src/main.rs"
+
+[dependencies]
+pmbj-common.workspace = true
+pmbj-server.workspace = true
+pmbj-store.workspace = true
+pmbj-web.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+anyhow.workspace = true
+keyring.workspace = true
+open.workspace = true
+
+# Linux: StatusNotifierItem over D-Bus (pure Rust, no GTK); menu events on a plain loop.
+[target.'cfg(target_os = "linux")'.dependencies]
+tray-icon = { workspace = true, features = ["ksni"] }
+
+# macOS and Windows: native tray, driven by a tao event loop on the main thread.
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+tray-icon = { workspace = true }
+tao.workspace = true
+
+[lints]
+workspace = true
