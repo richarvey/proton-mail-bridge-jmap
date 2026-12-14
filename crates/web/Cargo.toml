@@ -1,0 +1,29 @@
+[package]
+name = "pmbj-web"
+description = "Admin web UI (the GUI): accounts, login, tokens, status"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+pmbj-common.workspace = true
+pmbj-engine.workspace = true
+pmbj-proton.workspace = true
+pmbj-store.workspace = true
+axum.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+secrecy.workspace = true
+rust-embed.workspace = true
+argon2.workspace = true
+rand.workspace = true
+subtle.workspace = true
+hex.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

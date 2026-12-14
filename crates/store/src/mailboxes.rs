@@ -57,14 +57,17 @@ fn row(r: &Row<'_>) -> rusqlite::Result<MailboxRow> {
     })
 }
 
-pub(crate) fn by_proton(c: &Connection, account: &str, proton_id: &str) -> Result<Option<MailboxRow>> {
-    Ok(c
-        .query_row(
-            &format!("SELECT {COLS} FROM mailboxes WHERE account_id = ?1 AND proton_id = ?2"),
-            params![account, proton_id],
-            row,
-        )
-        .optional()?)
+pub(crate) fn by_proton(
+    c: &Connection,
+    account: &str,
+    proton_id: &str,
+) -> Result<Option<MailboxRow>> {
+    Ok(c.query_row(
+        &format!("SELECT {COLS} FROM mailboxes WHERE account_id = ?1 AND proton_id = ?2"),
+        params![account, proton_id],
+        row,
+    )
+    .optional()?)
 }
 
 /// Map of Proton label id to JMAP mailbox id for an account.
@@ -152,7 +155,9 @@ impl Store {
             let mut st = c.prepare(&format!(
                 "SELECT {COLS} FROM mailboxes WHERE account_id = ?1 ORDER BY sort_order, name"
             ))?;
-            let v = st.query_map([account], row)?.collect::<rusqlite::Result<Vec<_>>>()?;
+            let v = st
+                .query_map([account], row)?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
             Ok(v)
         })
     }

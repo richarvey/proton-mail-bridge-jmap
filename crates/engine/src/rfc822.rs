@@ -35,7 +35,12 @@ fn filtered_header(header: &str) -> String {
             }
             continue;
         }
-        let name = line.split(':').next().unwrap_or("").trim().to_ascii_lowercase();
+        let name = line
+            .split(':')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
         keep = !DROP.contains(&name.as_str());
         if keep {
             out.push_str(line);
@@ -56,7 +61,10 @@ fn b64_wrapped(data: &[u8]) -> String {
 }
 
 fn quote_param(v: &str) -> String {
-    let clean: String = v.chars().filter(|c| *c != '"' && *c != '\\' && !c.is_control()).collect();
+    let clean: String = v
+        .chars()
+        .filter(|c| *c != '"' && *c != '\\' && !c.is_control())
+        .collect();
     if clean.is_ascii() {
         format!("\"{clean}\"")
     } else {
@@ -77,7 +85,11 @@ fn quote_param(v: &str) -> String {
 
 fn param(name: &str, v: &str) -> String {
     let q = quote_param(v);
-    if q.starts_with('*') { format!("{name}{q}") } else { format!("{name}={q}") }
+    if q.starts_with('*') {
+        format!("{name}{q}")
+    } else {
+        format!("{name}={q}")
+    }
 }
 
 fn text_part(mime_type: &str, body: &[u8]) -> String {
@@ -88,10 +100,18 @@ fn text_part(mime_type: &str, body: &[u8]) -> String {
 }
 
 fn attachment_part(p: &Part) -> String {
-    let disp = if p.disposition.eq_ignore_ascii_case("inline") { "inline" } else { "attachment" };
+    let disp = if p.disposition.eq_ignore_ascii_case("inline") {
+        "inline"
+    } else {
+        "attachment"
+    };
     let mut s = format!(
         "Content-Type: {}; {}\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: {disp}; {}\r\n",
-        if p.mime_type.is_empty() { "application/octet-stream" } else { &p.mime_type },
+        if p.mime_type.is_empty() {
+            "application/octet-stream"
+        } else {
+            &p.mime_type
+        },
         param("name", &p.name),
         param("filename", &p.name),
     );
@@ -117,13 +137,19 @@ pub fn build(header: &str, mime_type: &str, body: &[u8], parts: &[Part]) -> Vec<
         v.extend_from_slice(body);
         return v;
     }
-    let mime = if mime_type.eq_ignore_ascii_case("text/html") { "text/html" } else { "text/plain" };
+    let mime = if mime_type.eq_ignore_ascii_case("text/html") {
+        "text/html"
+    } else {
+        "text/plain"
+    };
     if parts.is_empty() {
         out.push_str(&text_part(mime, body));
         return out.into_bytes();
     }
     let boundary = format!("pmbj-{}", hex::encode(rand::random::<[u8; 12]>()));
-    out.push_str(&format!("Content-Type: multipart/mixed; boundary=\"{boundary}\"\r\n\r\n"));
+    out.push_str(&format!(
+        "Content-Type: multipart/mixed; boundary=\"{boundary}\"\r\n\r\n"
+    ));
     out.push_str(&format!("--{boundary}\r\n{}", text_part(mime, body)));
     for p in parts {
         out.push_str(&format!("--{boundary}\r\n{}", attachment_part(p)));
@@ -154,18 +180,37 @@ mod tests {
         );
         let msg = mail_parser::MessageParser::new().parse(&raw[..]).unwrap();
         assert_eq!(msg.subject(), Some("Hi"));
-        assert_eq!(msg.text_body().next().and_then(|p| p.text()).as_deref(), Some("Hello Bob"));
+        assert_eq!(
+            msg.text_body().next().and_then(|p| p.text()).as_deref(),
+            Some("Hello Bob")
+        );
         let att = msg.attachments().next().unwrap();
         assert_eq!(att.attachment_name(), Some("café.txt"));
         assert_eq!(att.decoded().as_ref(), b"file");
         let s = String::from_utf8_lossy(&raw);
-        assert_eq!(s.matches("Content-Type: text/plain\r\n").count(), 0, "original framing dropped");
+        assert_eq!(
+            s.matches("Content-Type: text/plain\r\n").count(),
+            0,
+            "original framing dropped"
+        );
     }
 
     #[test]
     fn pgp_mime_body_is_appended() {
-        let raw = build("Subject: S\r\n", "multipart/mixed", b"Content-Type: text/plain\r\n\r\nInner\r\n", &[]);
+        let raw = build(
+            "Subject: S\r\n",
+            "multipart/mixed",
+            b"Content-Type: text/plain\r\n\r\nInner\r\n",
+            &[],
+        );
         let msg = mail_parser::MessageParser::new().parse(&raw[..]).unwrap();
-        assert_eq!(msg.text_body().next().and_then(|p| p.text()).as_deref().map(str::trim), Some("Inner"));
+        assert_eq!(
+            msg.text_body()
+                .next()
+                .and_then(|p| p.text())
+                .as_deref()
+                .map(str::trim),
+            Some("Inner")
+        );
     }
 }

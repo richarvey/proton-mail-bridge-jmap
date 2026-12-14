@@ -1,0 +1,37 @@
+[package]
+name = "pmbj-jmap"
+description = "JMAP (RFC 8620, RFC 8621) server over the engine and store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+pmbj-common.workspace = true
+pmbj-engine.workspace = true
+pmbj-proton.workspace = true
+pmbj-store.workspace = true
+axum.workspace = true
+tower-http.workspace = true
+tokio.workspace = true
+futures.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+mail-parser.workspace = true
+mail-builder.workspace = true
+base64.workspace = true
+sha2.workspace = true
+hex.workspace = true
+
+[dev-dependencies]
+pmbj-testkit = { path = "../testkit" }
+jmap-client = { version = "0.4", default-features = false, features = ["async"] }
+reqwest.workspace = true
+secrecy.workspace = true
+
+[lints]
+workspace = true

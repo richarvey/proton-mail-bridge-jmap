@@ -25,7 +25,13 @@ pub fn address_text(json_lists: &[&str]) -> String {
 }
 
 /// (Re)indexes one email. `body` is empty when only metadata is known.
-pub(crate) fn index(c: &Connection, rowid: i64, subject: &str, addresses: &str, body: &str) -> Result<()> {
+pub(crate) fn index(
+    c: &Connection,
+    rowid: i64,
+    subject: &str,
+    addresses: &str,
+    body: &str,
+) -> Result<()> {
     c.execute("DELETE FROM email_fts WHERE rowid = ?1", [rowid])?;
     c.execute(
         "INSERT INTO email_fts(rowid, subject, addresses, body) VALUES (?1, ?2, ?3, ?4)",
@@ -60,12 +66,22 @@ pub fn fts_query(column: Option<&str>, text: &str) -> Option<String> {
 
 impl Store {
     /// Indexes an email including its body text (called after a body is fetched).
-    pub fn index_email_body(&self, rowid: i64, subject: &str, addresses: &str, body: &str) -> Result<()> {
+    pub fn index_email_body(
+        &self,
+        rowid: i64,
+        subject: &str,
+        addresses: &str,
+        body: &str,
+    ) -> Result<()> {
         self.with(|c| index(c, rowid, subject, addresses, body))
     }
 
     /// Emails whose body is not yet in the index, newest first.
-    pub fn emails_without_indexed_body(&self, account: &str, limit: usize) -> Result<Vec<(i64, String)>> {
+    pub fn emails_without_indexed_body(
+        &self,
+        account: &str,
+        limit: usize,
+    ) -> Result<Vec<(i64, String)>> {
         self.with(|c| {
             let mut st = c.prepare(
                 "SELECT e.rowid_, e.proton_id FROM emails e LEFT JOIN fts_indexed f ON f.email_rowid = e.rowid_ \
@@ -85,8 +101,14 @@ mod tests {
 
     #[test]
     fn fts_query_quotes_terms() {
-        assert_eq!(fts_query(None, "hello world").as_deref(), Some("\"hello\" AND \"world\""));
-        assert_eq!(fts_query(Some("subject"), "x\"y OR").as_deref(), Some("subject : (\"x\" AND \"y\" AND \"OR\")"));
+        assert_eq!(
+            fts_query(None, "hello world").as_deref(),
+            Some("\"hello\" AND \"world\"")
+        );
+        assert_eq!(
+            fts_query(Some("subject"), "x\"y OR").as_deref(),
+            Some("subject : (\"x\" AND \"y\" AND \"OR\")")
+        );
         assert_eq!(fts_query(None, "  ;; "), None);
     }
 

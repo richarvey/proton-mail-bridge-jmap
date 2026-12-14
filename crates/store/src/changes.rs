@@ -73,18 +73,23 @@ pub fn record(c: &Connection, account: &str, kind: &str, obj: &str, op: Op) -> R
 
 /// Current modseq for a type (0 when nothing has happened yet).
 pub fn current(c: &Connection, account: &str, kind: &str) -> Result<i64> {
-    Ok(c
-        .query_row(
-            "SELECT modseq FROM states WHERE account_id = ?1 AND kind = ?2",
-            params![account, kind],
-            |r| r.get(0),
-        )
-        .optional()?
-        .unwrap_or(0))
+    Ok(c.query_row(
+        "SELECT modseq FROM states WHERE account_id = ?1 AND kind = ?2",
+        params![account, kind],
+        |r| r.get(0),
+    )
+    .optional()?
+    .unwrap_or(0))
 }
 
 /// Computes changes since `since`, collapsing per object as RFC 8620 §5.2 requires.
-pub fn since(c: &Connection, account: &str, kind: &str, since: i64, max: usize) -> Result<ChangesResult> {
+pub fn since(
+    c: &Connection,
+    account: &str,
+    kind: &str,
+    since: i64,
+    max: usize,
+) -> Result<ChangesResult> {
     let (cur, low): (i64, i64) = c
         .query_row(
             "SELECT modseq, low_water FROM states WHERE account_id = ?1 AND kind = ?2",
@@ -101,7 +106,11 @@ pub fn since(c: &Connection, account: &str, kind: &str, since: i64, max: usize) 
     )?;
     let rows = st
         .query_map(params![account, kind, since], |r| {
-            Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?))
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+            ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
 
@@ -156,7 +165,13 @@ impl Store {
         self.with(|c| current(c, account, kind))
     }
 
-    pub fn changes(&self, account: &str, kind: &str, since_state: i64, max: usize) -> Result<ChangesResult> {
+    pub fn changes(
+        &self,
+        account: &str,
+        kind: &str,
+        since_state: i64,
+        max: usize,
+    ) -> Result<ChangesResult> {
         self.with(|c| since(c, account, kind, since_state, max))
     }
 
@@ -220,16 +235,26 @@ mod tests {
     fn future_and_pruned_states_cannot_be_calculated() {
         let s = store();
         let a = s.upsert_account("a@x", "u", "").unwrap().id;
-        s.tx(|t| record(t, &a, kind::MAILBOX, "m", Op::Created).map(|_| ())).unwrap();
-        assert_eq!(s.changes(&a, kind::MAILBOX, 99, 10).unwrap(), ChangesResult::CannotCalculate);
+        s.tx(|t| record(t, &a, kind::MAILBOX, "m", Op::Created).map(|_| ()))
+            .unwrap();
+        assert_eq!(
+            s.changes(&a, kind::MAILBOX, 99, 10).unwrap(),
+            ChangesResult::CannotCalculate
+        );
         s.with(|c| {
             c.execute("UPDATE changelog SET at = 0", [])?;
             Ok(())
         })
         .unwrap();
         s.prune_changelog(60).unwrap();
-        assert_eq!(s.changes(&a, kind::MAILBOX, 0, 10).unwrap(), ChangesResult::CannotCalculate);
+        assert_eq!(
+            s.changes(&a, kind::MAILBOX, 0, 10).unwrap(),
+            ChangesResult::CannotCalculate
+        );
         let cur = s.state(&a, kind::MAILBOX).unwrap();
-        assert!(matches!(s.changes(&a, kind::MAILBOX, cur, 10).unwrap(), ChangesResult::Ok(_)));
+        assert!(matches!(
+            s.changes(&a, kind::MAILBOX, cur, 10).unwrap(),
+            ChangesResult::Ok(_)
+        ));
     }
 }

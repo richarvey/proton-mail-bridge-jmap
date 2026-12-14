@@ -9,8 +9,7 @@ pub const APP_NAME: &str = "proton-mail-bridge-jmap";
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Statement shown wherever the project identifies itself.
-pub const UNOFFICIAL_NOTICE: &str =
-    "Unofficial. Not affiliated with or endorsed by Proton AG.";
+pub const UNOFFICIAL_NOTICE: &str = "Unofficial. Not affiliated with or endorsed by Proton AG.";
 
 /// Operating-system label in the form Proton clients use (`linux`, `macos`, `windows`).
 #[must_use]
@@ -32,7 +31,9 @@ pub fn default_app_version() -> String {
 /// User-Agent for requests to Proton.
 #[must_use]
 pub fn user_agent() -> String {
-    format!("{APP_NAME}/{APP_VERSION} (unofficial; +https://code.squarecows.com/ric_harvey/proton-mail-bridge-jmap)")
+    format!(
+        "{APP_NAME}/{APP_VERSION} (unofficial; +https://code.squarecows.com/ric_harvey/proton-mail-bridge-jmap)"
+    )
 }
 
 #[cfg(test)]

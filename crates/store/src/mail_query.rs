@@ -84,7 +84,10 @@ fn fts(col: Option<&str>, text: &str, params: &mut Vec<Value>) -> String {
     match fts_query(col, text) {
         Some(q) => {
             params.push(Value::Text(q));
-            format!("e.rowid_ IN (SELECT rowid FROM email_fts WHERE email_fts MATCH ?{})", params.len())
+            format!(
+                "e.rowid_ IN (SELECT rowid FROM email_fts WHERE email_fts MATCH ?{})",
+                params.len()
+            )
         }
         None => "1".into(),
     }
@@ -127,7 +130,11 @@ fn cond_sql(c: &Condition, params: &mut Vec<Value>) -> String {
         parts.push(format!("NOT {}", keyword_sql(k, params)));
     }
     if let Some(h) = c.has_attachment {
-        parts.push(if h { "e.num_attachments > 0".into() } else { "e.num_attachments = 0".into() });
+        parts.push(if h {
+            "e.num_attachments > 0".into()
+        } else {
+            "e.num_attachments = 0".into()
+        });
     }
     if let Some(t) = &c.text {
         parts.push(fts(None, t, params));
@@ -138,22 +145,36 @@ fn cond_sql(c: &Condition, params: &mut Vec<Value>) -> String {
     if let Some(t) = &c.body {
         parts.push(fts(Some("body"), t, params));
     }
-    for (col, v) in [("e.sender", &c.from), ("e.to_", &c.to), ("e.cc", &c.cc), ("e.bcc", &c.bcc)] {
+    for (col, v) in [
+        ("e.sender", &c.from),
+        ("e.to_", &c.to),
+        ("e.cc", &c.cc),
+        ("e.bcc", &c.bcc),
+    ] {
         if let Some(v) = v {
-            params.push(Value::Text(format!("%{}%", v.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"))));
+            params.push(Value::Text(format!(
+                "%{}%",
+                v.replace('\\', "\\\\")
+                    .replace('%', "\\%")
+                    .replace('_', "\\_")
+            )));
             parts.push(format!("{col} LIKE ?{} ESCAPE '\\'", params.len()));
         }
     }
     if let Some((mode, kw)) = &c.thread_keyword {
         let inner = keyword_sql(kw, params).replace("e.", "t2.");
-        let exists = format!("SELECT 1 FROM emails t2 WHERE t2.account_id = e.account_id AND t2.thread_id = e.thread_id");
+        let exists = "SELECT 1 FROM emails t2 WHERE t2.account_id = e.account_id AND t2.thread_id = e.thread_id".to_string();
         parts.push(match mode {
             ThreadKw::All => format!("NOT EXISTS ({exists} AND NOT {inner})"),
             ThreadKw::Some => format!("EXISTS ({exists} AND {inner})"),
             ThreadKw::None => format!("NOT EXISTS ({exists} AND {inner})"),
         });
     }
-    if parts.is_empty() { "1".into() } else { format!("({})", parts.join(" AND ")) }
+    if parts.is_empty() {
+        "1".into()
+    } else {
+        format!("({})", parts.join(" AND "))
+    }
 }
 
 fn filter_sql(f: &Filter, params: &mut Vec<Value>) -> String {
@@ -206,21 +227,30 @@ impl Store {
         let mut params: Vec<Value> = vec![Value::Text(account.to_owned())];
         let wh = filter.map_or_else(|| "1".to_owned(), |f| filter_sql(f, &mut params));
         let order = order_sql(sort, &mut params);
-        let sql = format!("SELECT e.id, e.thread_id FROM emails e WHERE e.account_id = ?1 AND {wh} ORDER BY {order}");
+        let sql = format!(
+            "SELECT e.id, e.thread_id FROM emails e WHERE e.account_id = ?1 AND {wh} ORDER BY {order}"
+        );
         self.with(|c| {
             let mut st = c.prepare(&sql)?;
             let rows = st
-                .query_map(rusqlite::params_from_iter(params.iter()), |r| Ok((r.get(0)?, r.get(1)?)))?
+                .query_map(rusqlite::params_from_iter(params.iter()), |r| {
+                    Ok((r.get(0)?, r.get(1)?))
+                })?
                 .collect::<rusqlite::Result<Vec<(String, String)>>>()
                 .map_err(|e| match e {
-                    rusqlite::Error::SqliteFailure(_, Some(m)) if m.contains("fts5") => Error::Invalid(m),
+                    rusqlite::Error::SqliteFailure(_, Some(m)) if m.contains("fts5") => {
+                        Error::Invalid(m)
+                    }
                     other => Error::Sqlite(other),
                 })?;
             if !collapse_threads {
                 return Ok(rows);
             }
             let mut seen = std::collections::HashSet::new();
-            Ok(rows.into_iter().filter(|(_, t)| seen.insert(t.clone())).collect())
+            Ok(rows
+                .into_iter()
+                .filter(|(_, t)| seen.insert(t.clone()))
+                .collect())
         })
     }
 }

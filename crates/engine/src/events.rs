@@ -32,7 +32,8 @@ pub async fn run(engine: Arc<Engine>, acc: Arc<Account>) {
             handle_error(&engine, &acc, &e);
         }
         let base = engine.config().poll_interval;
-        let jitter = Duration::from_millis(rand::random::<u64>() % (base.as_millis() as u64).max(1));
+        let jitter =
+            Duration::from_millis(rand::random::<u64>() % (base.as_millis() as u64).max(1));
         tokio::time::sleep(base + jitter).await;
     }
 }
@@ -41,12 +42,16 @@ fn handle_error(engine: &Engine, acc: &Account, e: &Error) {
     match e {
         Error::Proton(pmbj_proton::Error::SessionExpired) => {
             tracing::warn!(account = %acc.id, "Proton session expired; log in again");
-            let _ = engine.store().set_account_status(&acc.id, "needs_login", &e.to_string());
+            let _ = engine
+                .store()
+                .set_account_status(&acc.id, "needs_login", &e.to_string());
             acc.stop();
         }
         Error::Proton(pmbj_proton::Error::AppVersionRejected(_)) => {
             tracing::error!(account = %acc.id, error = %e, "stopping account");
-            let _ = engine.store().set_account_status(&acc.id, "error", &e.to_string());
+            let _ = engine
+                .store()
+                .set_account_status(&acc.id, "error", &e.to_string());
             acc.stop();
         }
         Error::Proton(p) if p.is_transient() => {
@@ -134,7 +139,11 @@ async fn apply(engine: &Engine, acc: &Account, ev: Event) -> Result<()> {
             }
             (_, None) => {
                 // No metadata attached: fetch it.
-                if let Some(m) = api::message_metadata_by_ids(&acc.http, &[me.id.clone()]).await?.pop() {
+                if let Some(m) =
+                    api::message_metadata_by_ids(&acc.http, std::slice::from_ref(&me.id))
+                        .await?
+                        .pop()
+                {
                     store.upsert_email(&acc.id, &email_upsert(&m))?;
                 }
             }

@@ -30,7 +30,8 @@ impl MasterKey {
 
     /// Reads a key file holding 32 raw bytes or 64 hex characters.
     pub fn from_key_file(path: &Path) -> Result<Self> {
-        let mut raw = std::fs::read(path).map_err(|e| Error::Key(format!("cannot read key file: {e}")))?;
+        let mut raw =
+            std::fs::read(path).map_err(|e| Error::Key(format!("cannot read key file: {e}")))?;
         let res = Self::parse(&raw);
         raw.zeroize();
         res
@@ -42,11 +43,15 @@ impl MasterKey {
             k.copy_from_slice(raw);
             return Ok(Self(k));
         }
-        let text = std::str::from_utf8(raw).map_err(|_| Error::Key("key file must be 32 bytes or 64 hex characters".into()))?;
-        let mut bytes = hex::decode(text.trim()).map_err(|_| Error::Key("key file must be 32 bytes or 64 hex characters".into()))?;
+        let text = std::str::from_utf8(raw)
+            .map_err(|_| Error::Key("key file must be 32 bytes or 64 hex characters".into()))?;
+        let mut bytes = hex::decode(text.trim())
+            .map_err(|_| Error::Key("key file must be 32 bytes or 64 hex characters".into()))?;
         if bytes.len() != 32 {
             bytes.zeroize();
-            return Err(Error::Key("key file must be 32 bytes or 64 hex characters".into()));
+            return Err(Error::Key(
+                "key file must be 32 bytes or 64 hex characters".into(),
+            ));
         }
         let mut k = [0u8; 32];
         k.copy_from_slice(&bytes);
@@ -58,18 +63,22 @@ impl MasterKey {
     /// in `salt_path` (created on first use) because the database itself is encrypted.
     pub fn from_passphrase(passphrase: &str, salt_path: &Path) -> Result<Self> {
         if passphrase.len() < 12 {
-            return Err(Error::Key("passphrase must be at least 12 characters".into()));
+            return Err(Error::Key(
+                "passphrase must be at least 12 characters".into(),
+            ));
         }
         let salt = match std::fs::read(salt_path) {
             Ok(s) if s.len() == 16 => s,
             Ok(_) => return Err(Error::Key("salt file is corrupt".into())),
             Err(_) => {
                 let s: [u8; 16] = rand::random();
-                std::fs::write(salt_path, s).map_err(|e| Error::Key(format!("cannot write salt file: {e}")))?;
+                std::fs::write(salt_path, s)
+                    .map_err(|e| Error::Key(format!("cannot write salt file: {e}")))?;
                 s.to_vec()
             }
         };
-        let params = Params::new(64 * 1024, 3, 1, Some(32)).map_err(|e| Error::Key(e.to_string()))?;
+        let params =
+            Params::new(64 * 1024, 3, 1, Some(32)).map_err(|e| Error::Key(e.to_string()))?;
         let mut out = [0u8; 32];
         Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
             .hash_password_into(passphrase.as_bytes(), &salt, &mut out)
@@ -114,7 +123,13 @@ impl Sealer {
         let nonce: [u8; 24] = rand::random();
         let ct = self
             .cipher
-            .encrypt(XNonce::from_slice(&nonce), chacha20poly1305::aead::Payload { msg: plaintext, aad })
+            .encrypt(
+                XNonce::from_slice(&nonce),
+                chacha20poly1305::aead::Payload {
+                    msg: plaintext,
+                    aad,
+                },
+            )
             .map_err(|_| Error::Key("sealing failed".into()))?;
         let mut out = nonce.to_vec();
         out.extend(ct);
@@ -127,7 +142,10 @@ impl Sealer {
         }
         let (nonce, ct) = sealed.split_at(24);
         self.cipher
-            .decrypt(XNonce::from_slice(nonce), chacha20poly1305::aead::Payload { msg: ct, aad })
+            .decrypt(
+                XNonce::from_slice(nonce),
+                chacha20poly1305::aead::Payload { msg: ct, aad },
+            )
             .map_err(|_| Error::Key("could not open sealed value (wrong key?)".into()))
     }
 }

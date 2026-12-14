@@ -86,7 +86,9 @@ impl Store {
                 "SELECT id, proton_id, email, name, may_send, sort_order FROM identities \
                  WHERE account_id = ?1 ORDER BY sort_order",
             )?;
-            let v = st.query_map([account], row)?.collect::<rusqlite::Result<_>>()?;
+            let v = st
+                .query_map([account], row)?
+                .collect::<rusqlite::Result<_>>()?;
             Ok(v)
         })
     }

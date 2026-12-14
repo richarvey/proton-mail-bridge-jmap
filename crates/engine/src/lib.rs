@@ -119,10 +119,10 @@ impl Engine {
         let stored = self.store.accounts()?;
         let running: Vec<String> = self.accounts.read().await.keys().cloned().collect();
         for id in &running {
-            if !stored.iter().any(|a| &a.id == id) {
-                if let Some(a) = self.accounts.write().await.remove(id) {
-                    a.stop();
-                }
+            if !stored.iter().any(|a| &a.id == id)
+                && let Some(a) = self.accounts.write().await.remove(id)
+            {
+                a.stop();
             }
         }
         for a in stored {
@@ -134,7 +134,10 @@ impl Engine {
             }
             match Account::connect(self, &a.id).await {
                 Ok(acc) => {
-                    self.accounts.write().await.insert(a.id.clone(), acc.clone());
+                    self.accounts
+                        .write()
+                        .await
+                        .insert(a.id.clone(), acc.clone());
                     acc.start(self.clone());
                 }
                 Err(e) => {
@@ -144,7 +147,8 @@ impl Engine {
                     } else {
                         "error"
                     };
-                    self.store.set_account_status(&a.id, status, &e.to_string())?;
+                    self.store
+                        .set_account_status(&a.id, status, &e.to_string())?;
                 }
             }
         }

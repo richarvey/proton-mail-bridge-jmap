@@ -97,14 +97,24 @@ fn row(r: &Row<'_>) -> rusqlite::Result<EmailRow> {
 }
 
 fn fill(c: &Connection, mut e: EmailRow) -> Result<EmailRow> {
-    let mut st = c.prepare_cached("SELECT mailbox_id FROM email_mailboxes WHERE email_rowid = ?1")?;
-    e.mailbox_ids = st.query_map([e.rowid], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+    let mut st =
+        c.prepare_cached("SELECT mailbox_id FROM email_mailboxes WHERE email_rowid = ?1")?;
+    e.mailbox_ids = st
+        .query_map([e.rowid], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
     let mut st = c.prepare_cached("SELECT keyword FROM email_keywords WHERE email_rowid = ?1")?;
-    e.local_keywords = st.query_map([e.rowid], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+    e.local_keywords = st
+        .query_map([e.rowid], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
     Ok(e)
 }
 
-pub(crate) fn get_where(c: &Connection, account: &str, col: &str, val: &str) -> Result<Option<EmailRow>> {
+pub(crate) fn get_where(
+    c: &Connection,
+    account: &str,
+    col: &str,
+    val: &str,
+) -> Result<Option<EmailRow>> {
     let e = c
         .query_row(
             &format!("SELECT {COLS} FROM emails WHERE account_id = ?1 AND {col} = ?2"),
@@ -143,7 +153,10 @@ fn touch_thread(t: &Transaction<'_>, account: &str, thread_id: &str) -> Result<(
         |r| r.get(0),
     )?;
     if n == 0 {
-        t.execute("DELETE FROM threads WHERE account_id = ?1 AND id = ?2", params![account, thread_id])?;
+        t.execute(
+            "DELETE FROM threads WHERE account_id = ?1 AND id = ?2",
+            params![account, thread_id],
+        )?;
         record(t, account, kind::THREAD, thread_id, Op::Destroyed)?;
     } else {
         record(t, account, kind::THREAD, thread_id, Op::Updated)?;
@@ -151,7 +164,11 @@ fn touch_thread(t: &Transaction<'_>, account: &str, thread_id: &str) -> Result<(
     Ok(())
 }
 
-fn touch_mailboxes<'a>(t: &Transaction<'_>, account: &str, ids: impl IntoIterator<Item = &'a String>) -> Result<()> {
+fn touch_mailboxes<'a>(
+    t: &Transaction<'_>,
+    account: &str,
+    ids: impl IntoIterator<Item = &'a String>,
+) -> Result<()> {
     for m in ids {
         record(t, account, kind::MAILBOX, m, Op::Updated)?;
     }
@@ -265,7 +282,9 @@ impl Store {
     /// Removes an email by Proton id. Returns its JMAP id if it existed.
     pub fn delete_email_by_proton(&self, account: &str, proton_id: &str) -> Result<Option<String>> {
         self.tx(|t| {
-            let Some(e) = get_where(t, account, "proton_id", proton_id)? else { return Ok(None) };
+            let Some(e) = get_where(t, account, "proton_id", proton_id)? else {
+                return Ok(None);
+            };
             t.execute("DELETE FROM email_fts WHERE rowid = ?1", [e.rowid])?;
             t.execute("DELETE FROM fts_indexed WHERE email_rowid = ?1", [e.rowid])?;
             t.execute("DELETE FROM emails WHERE rowid_ = ?1", [e.rowid])?;
@@ -317,15 +336,28 @@ impl Store {
     }
 
     /// Replaces the locally kept keywords of an email.
-    pub fn set_local_keywords(&self, account: &str, id: &str, keywords: &BTreeSet<String>) -> Result<()> {
+    pub fn set_local_keywords(
+        &self,
+        account: &str,
+        id: &str,
+        keywords: &BTreeSet<String>,
+    ) -> Result<()> {
         self.tx(|t| {
-            let Some(e) = get_where(t, account, "id", id)? else { return Ok(()) };
+            let Some(e) = get_where(t, account, "id", id)? else {
+                return Ok(());
+            };
             if &e.local_keywords == keywords {
                 return Ok(());
             }
-            t.execute("DELETE FROM email_keywords WHERE email_rowid = ?1", [e.rowid])?;
+            t.execute(
+                "DELETE FROM email_keywords WHERE email_rowid = ?1",
+                [e.rowid],
+            )?;
             for k in keywords {
-                t.execute("INSERT INTO email_keywords(email_rowid, keyword) VALUES (?1, ?2)", params![e.rowid, k])?;
+                t.execute(
+                    "INSERT INTO email_keywords(email_rowid, keyword) VALUES (?1, ?2)",
+                    params![e.rowid, k],
+                )?;
             }
             record(t, account, kind::EMAIL, &e.id, Op::Updated)?;
             Ok(())
@@ -346,8 +378,12 @@ impl Store {
 
     pub fn body(&self, email_rowid: i64) -> Result<Option<Vec<u8>>> {
         self.with(|c| {
-            Ok(c.query_row("SELECT raw FROM bodies WHERE email_rowid = ?1", [email_rowid], |r| r.get(0))
-                .optional()?)
+            Ok(c.query_row(
+                "SELECT raw FROM bodies WHERE email_rowid = ?1",
+                [email_rowid],
+                |r| r.get(0),
+            )
+            .optional()?)
         })
     }
 
@@ -355,7 +391,9 @@ impl Store {
     pub fn email_proton_ids(&self, account: &str) -> Result<Vec<String>> {
         self.with(|c| {
             let mut st = c.prepare("SELECT proton_id FROM emails WHERE account_id = ?1")?;
-            let v = st.query_map([account], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+            let v = st
+                .query_map([account], |r| r.get(0))?
+                .collect::<rusqlite::Result<_>>()?;
             Ok(v)
         })
     }

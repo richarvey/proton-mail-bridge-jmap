@@ -26,12 +26,17 @@ pub struct Account {
 
 impl std::fmt::Debug for Account {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Account").field("id", &self.id).finish_non_exhaustive()
+        f.debug_struct("Account")
+            .field("id", &self.id)
+            .finish_non_exhaustive()
     }
 }
 
 /// Builds an HTTP client restored from sealed secrets, persisting refreshed tokens.
-pub(crate) async fn restore_http(engine: &Engine, id: &str) -> Result<(ProtonHttp, AccountSecrets)> {
+pub(crate) async fn restore_http(
+    engine: &Engine,
+    id: &str,
+) -> Result<(ProtonHttp, AccountSecrets)> {
     let secrets = engine
         .store()
         .load_secrets(id)?
@@ -69,7 +74,11 @@ pub(crate) fn identities_from(addresses: &[Address], user: &User) -> Vec<Identit
         .map(|a| IdentityUpsert {
             proton_id: a.id.clone(),
             email: a.email.clone(),
-            name: if a.display_name.is_empty() { user.display_name.clone() } else { a.display_name.clone() },
+            name: if a.display_name.is_empty() {
+                user.display_name.clone()
+            } else {
+                a.display_name.clone()
+            },
             may_send: a.send,
             sort_order: a.order,
         })
@@ -84,7 +93,9 @@ impl Account {
         let addresses = api::get_addresses(&http).await?;
         let key_pass = SecretBox::new(Box::new(secrets.key_pass.clone()));
         let crypto = pmbj_proton::crypto::unlock(&user, &addresses, &key_pass)?;
-        engine.store().sync_identities(id, &identities_from(&addresses, &user))?;
+        engine
+            .store()
+            .sync_identities(id, &identities_from(&addresses, &user))?;
         engine.store().set_account_status(id, "active", "")?;
         tracing::info!(account = %id, "account connected");
         Ok(Arc::new(Self {
@@ -115,7 +126,9 @@ impl Account {
         let addresses = api::get_addresses(&self.http).await?;
         let key_pass = SecretBox::new(Box::new(secrets.key_pass.clone()));
         let crypto = pmbj_proton::crypto::unlock(&user, &addresses, &key_pass)?;
-        engine.store().sync_identities(&self.id, &identities_from(&addresses, &user))?;
+        engine
+            .store()
+            .sync_identities(&self.id, &identities_from(&addresses, &user))?;
         *self.crypto.write().await = crypto;
         *self.addresses.write().await = addresses;
         Ok(())

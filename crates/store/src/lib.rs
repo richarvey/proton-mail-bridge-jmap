@@ -9,9 +9,9 @@ use rusqlite::{Connection, OptionalExtension, Transaction};
 pub mod accounts;
 pub mod blobs;
 pub mod changes;
-pub mod keys;
 pub mod emails;
 pub mod identities;
+pub mod keys;
 pub mod mail_query;
 pub mod mailboxes;
 pub mod search;
@@ -78,8 +78,10 @@ impl Store {
         let sql_key = hex::encode(key.subkey("sqlcipher"));
         conn.execute_batch(&format!("PRAGMA key = \"x'{sql_key}'\";"))?;
         // Fails here if the key is wrong.
-        conn.query_row("SELECT count(*) FROM sqlite_master", [], |r| r.get::<_, i64>(0))
-            .map_err(|_| Error::Key("cannot open the database: wrong key, or not a database".into()))?;
+        conn.query_row("SELECT count(*) FROM sqlite_master", [], |r| {
+            r.get::<_, i64>(0)
+        })
+        .map_err(|_| Error::Key("cannot open the database: wrong key, or not a database".into()))?;
         conn.execute_batch(
             "PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL; \
              PRAGMA busy_timeout = 5000; PRAGMA secure_delete = ON;",
@@ -115,8 +117,10 @@ impl Store {
 
     pub fn kv_get(&self, key: &str) -> Result<Option<Vec<u8>>> {
         self.with(|c| {
-            Ok(c.query_row("SELECT value FROM kv WHERE key = ?1", [key], |r| r.get(0))
-                .optional()?)
+            Ok(
+                c.query_row("SELECT value FROM kv WHERE key = ?1", [key], |r| r.get(0))
+                    .optional()?,
+            )
         })
     }
 
@@ -145,7 +149,9 @@ fn migrate(conn: &Connection) -> Result<()> {
     for (i, sql) in MIGRATIONS.iter().enumerate() {
         let version = i as i64 + 1;
         if version > current {
-            conn.execute_batch(&format!("BEGIN; {sql}; PRAGMA user_version = {version}; COMMIT;"))?;
+            conn.execute_batch(&format!(
+                "BEGIN; {sql}; PRAGMA user_version = {version}; COMMIT;"
+            ))?;
             tracing::info!(version, "applied database migration");
         }
     }

@@ -21,7 +21,10 @@ pub enum LoginStep {
     /// [`LoginSession::mailbox_password`].
     NeedMailboxPassword,
     /// Finished. `token` is the new client credential; it cannot be shown again.
-    Done { account: StoredAccount, token: String },
+    Done {
+        account: Box<StoredAccount>,
+        token: String,
+    },
 }
 
 /// An in-progress login.
@@ -104,7 +107,11 @@ impl LoginSession {
             .unwrap_or_else(|| user.email.clone());
         let store = self.engine.store();
         let account = store.upsert_account(&email, &user.id, &user.display_name)?;
-        let session = self.http.session().await.ok_or(pmbj_proton::Error::NotLoggedIn)?;
+        let session = self
+            .http
+            .session()
+            .await
+            .ok_or(pmbj_proton::Error::NotLoggedIn)?;
         store.save_secrets(
             &account.id,
             &AccountSecrets {
@@ -114,9 +121,15 @@ impl LoginSession {
                 key_pass: key_pass.expose_secret().clone(),
             },
         )?;
-        store.sync_identities(&account.id, &crate::account::identities_from(&addresses, &user))?;
+        store.sync_identities(
+            &account.id,
+            &crate::account::identities_from(&addresses, &user),
+        )?;
         let (_, token) = store.create_token(&account.id, &self.token_name, None)?;
         tracing::info!(account = %account.id, "logged in to Proton");
-        Ok(LoginStep::Done { account, token })
+        Ok(LoginStep::Done {
+            account: Box::new(account),
+            token,
+        })
     }
 }

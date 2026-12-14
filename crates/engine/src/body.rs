@@ -32,7 +32,11 @@ pub async fn fetch(engine: &Engine, acc: &Account, email: &EmailRow) -> Result<V
                 h.as_object()?
                     .iter()
                     .find(|(k, _)| k.eq_ignore_ascii_case("content-id"))
-                    .and_then(|(_, v)| v.as_str().map(str::to_owned).or_else(|| v.get(0)?.as_str().map(str::to_owned)))
+                    .and_then(|(_, v)| {
+                        v.as_str()
+                            .map(str::to_owned)
+                            .or_else(|| v.get(0)?.as_str().map(str::to_owned))
+                    })
             });
             parts.push(Part {
                 name: a.name.clone(),
@@ -59,7 +63,13 @@ pub fn extract_text(raw: &[u8]) -> (String, String) {
         return (String::new(), String::new());
     };
     let text = msg.body_text(0).map(|t| t.to_string()).unwrap_or_default();
-    let preview: String = text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(PREVIEW_CHARS).collect();
+    let preview: String = text
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(PREVIEW_CHARS)
+        .collect();
     (preview, text)
 }
 
@@ -68,9 +78,16 @@ pub fn extract_text(raw: &[u8]) -> (String, String) {
 pub async fn index_loop(engine: Arc<Engine>, acc: Arc<Account>) {
     tokio::time::sleep(Duration::from_secs(30)).await;
     loop {
-        let synced = engine.store().account(&acc.id).map(|a| a.sync_messages).unwrap_or(false);
+        let synced = engine
+            .store()
+            .account(&acc.id)
+            .map(|a| a.sync_messages)
+            .unwrap_or(false);
         let batch = if synced {
-            engine.store().emails_without_indexed_body(&acc.id, 20).unwrap_or_default()
+            engine
+                .store()
+                .emails_without_indexed_body(&acc.id, 20)
+                .unwrap_or_default()
         } else {
             Vec::new()
         };
@@ -86,7 +103,9 @@ pub async fn index_loop(engine: Arc<Engine>, acc: Arc<Account>) {
             if let Err(e) = fetch(&engine, &acc, &row).await {
                 tracing::debug!(error = %e, "background body fetch failed");
                 // Mark as indexed without body so one bad message does not block the queue.
-                let _ = engine.store().index_email_body(row.rowid, &row.subject, "", " ");
+                let _ = engine
+                    .store()
+                    .index_email_body(row.rowid, &row.subject, "", " ");
             }
             tokio::time::sleep(Duration::from_millis(1500)).await;
         }

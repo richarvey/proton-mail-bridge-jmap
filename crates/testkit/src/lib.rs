@@ -61,7 +61,12 @@ impl FakeProton {
     pub async fn create_user(&self, prefix: &str) -> FakeUser {
         let username = format!("{prefix}{}", rand::random::<u32>());
         let password = "correct horse battery staple".to_owned();
-        let v = self.post("/users", json!({ "username": username, "password": password })).await;
+        let v = self
+            .post(
+                "/users",
+                json!({ "username": username, "password": password }),
+            )
+            .await;
         FakeUser {
             username,
             password,
@@ -73,7 +78,10 @@ impl FakeProton {
 
     pub async fn create_address(&self, user: &FakeUser, email: &str) -> String {
         let v = self
-            .post("/addresses", json!({ "user_id": user.user_id, "email": email, "password": user.password }))
+            .post(
+                "/addresses",
+                json!({ "user_id": user.user_id, "email": email, "password": user.password }),
+            )
             .await;
         v["address_id"].as_str().unwrap_or_default().to_owned()
     }
@@ -81,13 +89,22 @@ impl FakeProton {
     /// `kind` is `folder` or `label`.
     pub async fn create_label(&self, user: &FakeUser, name: &str, kind: &str) -> String {
         let v = self
-            .post("/labels", json!({ "user_id": user.user_id, "name": name, "type": kind }))
+            .post(
+                "/labels",
+                json!({ "user_id": user.user_id, "name": name, "type": kind }),
+            )
             .await;
         v["label_id"].as_str().unwrap_or_default().to_owned()
     }
 
     /// Imports an RFC 5322 message; returns its Proton id.
-    pub async fn import(&self, user: &FakeUser, rfc822: &str, label_ids: &[&str], unread: bool) -> String {
+    pub async fn import(
+        &self,
+        user: &FakeUser,
+        rfc822: &str,
+        label_ids: &[&str],
+        unread: bool,
+    ) -> String {
         let v = self
             .post(
                 "/import",
@@ -105,7 +122,8 @@ impl FakeProton {
     }
 
     pub async fn refresh(&self, user: &FakeUser) {
-        self.post("/refresh", json!({ "user_id": user.user_id })).await;
+        self.post("/refresh", json!({ "user_id": user.user_id }))
+            .await;
     }
 
     pub async fn config(&self, cfg: Value) {
@@ -114,7 +132,9 @@ impl FakeProton {
 }
 
 fn rustls_provider() -> bool {
-    rustls::crypto::aws_lc_rs::default_provider().install_default().is_ok()
+    rustls::crypto::aws_lc_rs::default_provider()
+        .install_default()
+        .is_ok()
 }
 
 /// A simple text message.

@@ -1,0 +1,36 @@
+[package]
+name = "proton-mail-bridge-jmap"
+description = "Unofficial self-hosted JMAP server for Proton Mail"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "proton-mail-bridge-jmap"
+path = "src/main.rs"
+
+[dependencies]
+pmbj-common.workspace = true
+pmbj-engine.workspace = true
+pmbj-jmap.workspace = true
+pmbj-proton.workspace = true
+pmbj-store.workspace = true
+pmbj-web.workspace = true
+axum.workspace = true
+axum-server.workspace = true
+tokio.workspace = true
+clap.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+anyhow.workspace = true
+secrecy.workspace = true
+rpassword.workspace = true
+rustls.workspace = true
+rcgen.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+
+[lints]
+workspace = true

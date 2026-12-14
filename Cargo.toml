@@ -53,6 +53,8 @@ chrono = { version = "0.4", default-features = false, features = ["std", "clock"
 mail-parser = "1.0"
 mail-builder = "2.0"
 rust-embed = "8.14"
+axum-server = { version = "0.9", default-features = false, features = ["tls-rustls-no-provider"] }
+rpassword = "7.5"
 url = "2.5"
 
 [workspace.lints.rust]

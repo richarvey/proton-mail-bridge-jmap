@@ -31,7 +31,11 @@ pub async fn get_user(http: &ProtonHttp) -> Result<User> {
 pub async fn get_addresses(http: &ProtonHttp) -> Result<Vec<Address>> {
     #[derive(Deserialize)]
     struct R {
-        #[serde(rename = "Addresses", default)]
+        #[serde(
+            rename = "Addresses",
+            default,
+            deserialize_with = "crate::types::null_as_default"
+        )]
         addresses: Vec<Address>,
     }
     let r: R = http.call(Method::GET, "/core/v4/addresses", |r| r).await?;
@@ -43,7 +47,11 @@ pub async fn get_addresses(http: &ProtonHttp) -> Result<Vec<Address>> {
 pub async fn get_salts(http: &ProtonHttp) -> Result<Vec<KeySalt>> {
     #[derive(Deserialize)]
     struct R {
-        #[serde(rename = "KeySalts", default)]
+        #[serde(
+            rename = "KeySalts",
+            default,
+            deserialize_with = "crate::types::null_as_default"
+        )]
         key_salts: Vec<KeySalt>,
     }
     let r: R = http.call(Method::GET, "/core/v4/keys/salts", |r| r).await?;
@@ -54,21 +62,32 @@ pub async fn get_salts(http: &ProtonHttp) -> Result<Vec<KeySalt>> {
 pub async fn get_labels(http: &ProtonHttp, types: &[i64]) -> Result<Vec<Label>> {
     #[derive(Deserialize)]
     struct R {
-        #[serde(rename = "Labels", default)]
+        #[serde(
+            rename = "Labels",
+            default,
+            deserialize_with = "crate::types::null_as_default"
+        )]
         labels: Vec<Label>,
     }
     let mut out = Vec::new();
     for t in types {
         let t = t.to_string();
         let r: R = http
-            .call(Method::GET, "/core/v4/labels", |r| r.query(&[("Type", t.as_str())]))
+            .call(Method::GET, "/core/v4/labels", |r| {
+                r.query(&[("Type", t.as_str())])
+            })
             .await?;
         out.extend(r.labels);
     }
     Ok(out)
 }
 
-pub async fn create_label(http: &ProtonHttp, name: &str, kind: i64, parent_id: Option<&str>) -> Result<Label> {
+pub async fn create_label(
+    http: &ProtonHttp,
+    name: &str,
+    kind: i64,
+    parent_id: Option<&str>,
+) -> Result<Label> {
     #[derive(Deserialize)]
     struct R {
         #[serde(rename = "Label")]
@@ -78,11 +97,19 @@ pub async fn create_label(http: &ProtonHttp, name: &str, kind: i64, parent_id: O
     if let Some(p) = parent_id {
         body["ParentID"] = json!(p);
     }
-    let r: R = http.call(Method::POST, "/core/v4/labels", |r| r.json(&body)).await?;
+    let r: R = http
+        .call(Method::POST, "/core/v4/labels", |r| r.json(&body))
+        .await?;
     Ok(r.label)
 }
 
-pub async fn update_label(http: &ProtonHttp, id: &str, name: &str, color: &str, parent_id: Option<&str>) -> Result<Label> {
+pub async fn update_label(
+    http: &ProtonHttp,
+    id: &str,
+    name: &str,
+    color: &str,
+    parent_id: Option<&str>,
+) -> Result<Label> {
     #[derive(Deserialize)]
     struct R {
         #[serde(rename = "Label")]
@@ -112,9 +139,17 @@ pub async fn message_metadata_page(
 ) -> Result<Vec<MessageMetadata>> {
     #[derive(Deserialize)]
     struct R {
-        #[serde(rename = "Messages", default)]
+        #[serde(
+            rename = "Messages",
+            default,
+            deserialize_with = "crate::types::null_as_default"
+        )]
         messages: Vec<MessageMetadata>,
-        #[serde(rename = "Stale", default, deserialize_with = "crate::types::bool_from_int")]
+        #[serde(
+            rename = "Stale",
+            default,
+            deserialize_with = "crate::types::bool_from_int"
+        )]
         stale: bool,
     }
     let mut body = json!({
@@ -137,19 +172,29 @@ pub async fn message_metadata_page(
         }
         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
     }
-    Err(crate::Error::Invalid("Proton kept returning a stale message list".into()))
+    Err(crate::Error::Invalid(
+        "Proton kept returning a stale message list".into(),
+    ))
 }
 
 /// Metadata for specific message ids.
-pub async fn message_metadata_by_ids(http: &ProtonHttp, ids: &[String]) -> Result<Vec<MessageMetadata>> {
+pub async fn message_metadata_by_ids(
+    http: &ProtonHttp,
+    ids: &[String],
+) -> Result<Vec<MessageMetadata>> {
     #[derive(Deserialize)]
     struct R {
-        #[serde(rename = "Messages", default)]
+        #[serde(
+            rename = "Messages",
+            default,
+            deserialize_with = "crate::types::null_as_default"
+        )]
         messages: Vec<MessageMetadata>,
     }
     let mut out = Vec::new();
     for chunk in ids.chunks(MAX_PAGE_SIZE) {
-        let body = json!({ "ID": chunk, "Page": 0, "PageSize": chunk.len(), "Desc": 1, "Sort": "ID" });
+        let body =
+            json!({ "ID": chunk, "Page": 0, "PageSize": chunk.len(), "Desc": 1, "Sort": "ID" });
         let r: R = http
             .call(Method::POST, "/mail/v4/messages", |r| {
                 r.header("X-HTTP-Method-Override", "GET").json(&body)
@@ -174,10 +219,16 @@ pub async fn get_message(http: &ProtonHttp, id: &str) -> Result<Message> {
 pub async fn message_counts(http: &ProtonHttp) -> Result<Vec<MessageGroupCount>> {
     #[derive(Deserialize)]
     struct R {
-        #[serde(rename = "Counts", default)]
+        #[serde(
+            rename = "Counts",
+            default,
+            deserialize_with = "crate::types::null_as_default"
+        )]
         counts: Vec<MessageGroupCount>,
     }
-    let r: R = http.call(Method::GET, "/mail/v4/messages/count", |r| r).await?;
+    let r: R = http
+        .call(Method::GET, "/mail/v4/messages/count", |r| r)
+        .await?;
     Ok(r.counts)
 }
 
@@ -203,7 +254,9 @@ pub async fn latest_event_id(http: &ProtonHttp) -> Result<String> {
         #[serde(rename = "EventID")]
         event_id: String,
     }
-    let r: R = http.call(Method::GET, "/core/v4/events/latest", |r| r).await?;
+    let r: R = http
+        .call(Method::GET, "/core/v4/events/latest", |r| r)
+        .await?;
     Ok(r.event_id)
 }
 
@@ -244,7 +297,11 @@ pub async fn delete_messages(http: &ProtonHttp, ids: &[String]) -> Result<()> {
 
 #[derive(Debug, Deserialize)]
 struct LabelRes {
-    #[serde(rename = "Responses", default)]
+    #[serde(
+        rename = "Responses",
+        default,
+        deserialize_with = "crate::types::null_as_default"
+    )]
     responses: Vec<LabelItemRes>,
     #[serde(rename = "UndoToken", default)]
     undo_token: Option<serde_json::Value>,
@@ -274,16 +331,24 @@ async fn label_call(http: &ProtonHttp, path: &str, label_id: &str, ids: &[String
         let r: LabelRes = http
             .call::<Option<LabelRes>, _>(Method::PUT, path, |r| r.json(&body))
             .await?
-            .unwrap_or(LabelRes { responses: Vec::new(), undo_token: None });
+            .unwrap_or(LabelRes {
+                responses: Vec::new(),
+                undo_token: None,
+            });
         if let Some(t) = r.undo_token {
             undo.push(t);
         }
-        if let Some(bad) = r.responses.iter().find(|x| x.response.code != crate::error::code::SUCCESS) {
+        if let Some(bad) = r
+            .responses
+            .iter()
+            .find(|x| x.response.code != crate::error::code::SUCCESS)
+        {
             // Undo the chunks that did succeed (go-proton-api `message.go:181-246`).
             // The body is the token object itself (go-proton-api `undo.go`).
             for t in &undo {
-                let _: Result<serde_json::Value> =
-                    http.call(Method::POST, "/mail/v4/undoactions", |r| r.json(t)).await;
+                let _: Result<serde_json::Value> = http
+                    .call(Method::POST, "/mail/v4/undoactions", |r| r.json(t))
+                    .await;
             }
             return Err(crate::Error::Api {
                 status: 422,

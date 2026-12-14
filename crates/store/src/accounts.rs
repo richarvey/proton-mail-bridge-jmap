@@ -63,7 +63,12 @@ fn row(r: &Row<'_>) -> rusqlite::Result<Account> {
 
 impl Store {
     /// Creates the account, or returns the existing one with the same email.
-    pub fn upsert_account(&self, email: &str, proton_user_id: &str, display_name: &str) -> Result<Account> {
+    pub fn upsert_account(
+        &self,
+        email: &str,
+        proton_user_id: &str,
+        display_name: &str,
+    ) -> Result<Account> {
         if let Some(a) = self.account_by_email(email)? {
             self.with(|c| {
                 c.execute(
@@ -87,23 +92,33 @@ impl Store {
 
     pub fn account(&self, id: &str) -> Result<Account> {
         self.with(|c| {
-            c.query_row(&format!("SELECT {COLS} FROM accounts WHERE id = ?1"), [id], row)
-                .optional()?
-                .ok_or(Error::NotFound)
+            c.query_row(
+                &format!("SELECT {COLS} FROM accounts WHERE id = ?1"),
+                [id],
+                row,
+            )
+            .optional()?
+            .ok_or(Error::NotFound)
         })
     }
 
     pub fn account_by_email(&self, email: &str) -> Result<Option<Account>> {
         self.with(|c| {
-            Ok(c.query_row(&format!("SELECT {COLS} FROM accounts WHERE email = ?1"), [email], row)
-                .optional()?)
+            Ok(c.query_row(
+                &format!("SELECT {COLS} FROM accounts WHERE email = ?1"),
+                [email],
+                row,
+            )
+            .optional()?)
         })
     }
 
     pub fn accounts(&self) -> Result<Vec<Account>> {
         self.with(|c| {
             let mut st = c.prepare(&format!("SELECT {COLS} FROM accounts ORDER BY created_at"))?;
-            let v = st.query_map([], row)?.collect::<rusqlite::Result<Vec<_>>>()?;
+            let v = st
+                .query_map([], row)?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
             Ok(v)
         })
     }
@@ -141,18 +156,27 @@ impl Store {
         json.zeroize();
         let sealed = sealed?;
         self.with(|c| {
-            c.execute("UPDATE accounts SET secrets = ?2 WHERE id = ?1", params![id, sealed])?;
+            c.execute(
+                "UPDATE accounts SET secrets = ?2 WHERE id = ?1",
+                params![id, sealed],
+            )?;
             Ok(())
         })
     }
 
     pub fn load_secrets(&self, id: &str) -> Result<Option<AccountSecrets>> {
         let sealed: Option<Vec<u8>> = self.with(|c| {
-            Ok(c.query_row("SELECT secrets FROM accounts WHERE id = ?1", [id], |r| r.get(0))
+            Ok(
+                c.query_row("SELECT secrets FROM accounts WHERE id = ?1", [id], |r| {
+                    r.get(0)
+                })
                 .optional()?
-                .flatten())
+                .flatten(),
+            )
         })?;
-        let Some(sealed) = sealed else { return Ok(None) };
+        let Some(sealed) = sealed else {
+            return Ok(None);
+        };
         let mut json = self.unseal(&sealed, id)?;
         let s = serde_json::from_slice(&json).map_err(|e| Error::Invalid(e.to_string()));
         json.zeroize();
@@ -177,7 +201,13 @@ impl Store {
     }
 
     /// Records sync progress (Bridge-style checkpoints, `vault/types_user.go:67-76`).
-    pub fn set_sync_progress(&self, id: &str, labels: bool, messages: bool, cursor: Option<&str>) -> Result<()> {
+    pub fn set_sync_progress(
+        &self,
+        id: &str,
+        labels: bool,
+        messages: bool,
+        cursor: Option<&str>,
+    ) -> Result<()> {
         self.with(|c| {
             c.execute(
                 "UPDATE accounts SET sync_labels = ?2, sync_messages = ?3, sync_cursor = ?4, last_sync_at = ?5 WHERE id = ?1",

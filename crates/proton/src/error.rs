@@ -109,7 +109,10 @@ mod tests {
             human_verification_methods: vec!["captcha".into(), "email".into()],
             human_verification_token: "tok".into(),
         };
-        assert_eq!(hv.verify_url(), "https://verify.proton.me/?methods=captcha,email&token=tok");
+        assert_eq!(
+            hv.verify_url(),
+            "https://verify.proton.me/?methods=captcha,email&token=tok"
+        );
         assert_eq!(hv.token_type(), "captcha,email");
     }
 }

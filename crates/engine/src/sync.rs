@@ -20,7 +20,10 @@ pub async fn sync_labels(engine: &Engine, acc: &Account) -> Result<()> {
     }
     let mut labels = api::get_labels(&acc.http, &[label_type::FOLDER, label_type::LABEL]).await?;
     sort_parents_first(&mut labels);
-    let mut keep: HashSet<String> = system_mailboxes().into_iter().map(|m| m.proton_id).collect();
+    let mut keep: HashSet<String> = system_mailboxes()
+        .into_iter()
+        .map(|m| m.proton_id)
+        .collect();
     for (i, l) in labels.iter().enumerate() {
         if let Some(m) = user_mailbox(l, i as i64) {
             keep.insert(m.proton_id.clone());
@@ -63,9 +66,17 @@ pub async fn initial_sync(engine: &Engine, acc: &Account, full: bool) -> Result<
     let mut seen: HashSet<String> = HashSet::new();
     let mut total = 0usize;
     loop {
-        let page = api::message_metadata_page(&acc.http, engine.config().sync_page_size, cursor.as_deref()).await?;
+        let page = api::message_metadata_page(
+            &acc.http,
+            engine.config().sync_page_size,
+            cursor.as_deref(),
+        )
+        .await?;
         // With EndID the boundary message is returned again; drop it.
-        let fresh: Vec<_> = page.into_iter().filter(|m| Some(&m.id) != cursor.as_ref()).collect();
+        let fresh: Vec<_> = page
+            .into_iter()
+            .filter(|m| Some(&m.id) != cursor.as_ref())
+            .collect();
         if fresh.is_empty() {
             break;
         }

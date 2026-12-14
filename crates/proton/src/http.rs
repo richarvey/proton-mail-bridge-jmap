@@ -51,7 +51,9 @@ pub struct Session {
 
 impl std::fmt::Debug for Session {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Session").field("uid", &"[redacted]").finish_non_exhaustive()
+        f.debug_struct("Session")
+            .field("uid", &"[redacted]")
+            .finish_non_exhaustive()
     }
 }
 
@@ -136,7 +138,11 @@ impl ProtonHttp {
     {
         let bytes = self.call_bytes(method, path, build).await?;
         // Some write endpoints answer with an empty body.
-        let body: &[u8] = if bytes.iter().all(u8::is_ascii_whitespace) { b"null" } else { &bytes };
+        let body: &[u8] = if bytes.iter().all(u8::is_ascii_whitespace) {
+            b"null"
+        } else {
+            &bytes
+        };
         serde_json::from_slice(body).map_err(|e| Error::Decode(format!("{path}: {e}")))
     }
 
@@ -179,18 +185,29 @@ impl ProtonHttp {
                 .get(reqwest::header::RETRY_AFTER)
                 .and_then(|v| v.to_str().ok())
                 .and_then(|v| v.trim().parse::<u64>().ok());
-            let body = res.bytes().await.map_err(|e| Error::Network(e.to_string()))?;
+            let body = res
+                .bytes()
+                .await
+                .map_err(|e| Error::Network(e.to_string()))?;
 
-            if status == StatusCode::TOO_MANY_REQUESTS || status == StatusCode::SERVICE_UNAVAILABLE {
+            if status == StatusCode::TOO_MANY_REQUESTS || status == StatusCode::SERVICE_UNAVAILABLE
+            {
                 if attempt <= self.cfg.max_retries {
                     let wait = self.backoff(attempt, Some(retry_after.unwrap_or(10)));
-                    tracing::debug!(status = status.as_u16(), wait_ms = wait.as_millis() as u64, "Proton asked us to back off");
+                    tracing::debug!(
+                        status = status.as_u16(),
+                        wait_ms = wait.as_millis() as u64,
+                        "Proton asked us to back off"
+                    );
                     tokio::time::sleep(wait).await;
                     continue;
                 }
                 return Err(to_error(status, &body));
             }
-            if status == StatusCode::UNAUTHORIZED && !refreshed && self.session.read().await.is_some() {
+            if status == StatusCode::UNAUTHORIZED
+                && !refreshed
+                && self.session.read().await.is_some()
+            {
                 refreshed = true;
                 self.refresh().await?;
                 continue;
@@ -221,7 +238,12 @@ impl ProtonHttp {
 
     /// Refreshes the access token (go-proton-api `manager_auth.go:109-137`).
     pub async fn refresh(&self) -> Result<()> {
-        let before = self.session.read().await.clone().ok_or(Error::NotLoggedIn)?;
+        let before = self
+            .session
+            .read()
+            .await
+            .clone()
+            .ok_or(Error::NotLoggedIn)?;
         let _guard = self.refresh_lock.lock().await;
         // Another task may have refreshed while we waited.
         if let Some(now) = self.session.read().await.as_ref()
@@ -246,7 +268,10 @@ impl ProtonHttp {
             .await
             .map_err(|e| Error::Network(e.to_string()))?;
         let status = res.status();
-        let bytes = res.bytes().await.map_err(|e| Error::Network(e.to_string()))?;
+        let bytes = res
+            .bytes()
+            .await
+            .map_err(|e| Error::Network(e.to_string()))?;
         if status == StatusCode::BAD_REQUEST || status == StatusCode::UNPROCESSABLE_ENTITY {
             *self.session.write().await = None;
             return Err(Error::SessionExpired);
@@ -257,7 +282,11 @@ impl ProtonHttp {
         let auth: crate::types::Auth =
             serde_json::from_slice(&bytes).map_err(|e| Error::Decode(format!("refresh: {e}")))?;
         let new = Session {
-            uid: if auth.uid.is_empty() { before.uid } else { auth.uid },
+            uid: if auth.uid.is_empty() {
+                before.uid
+            } else {
+                auth.uid
+            },
             access_token: SecretString::from(auth.access_token),
             refresh_token: SecretString::from(auth.refresh_token),
         };

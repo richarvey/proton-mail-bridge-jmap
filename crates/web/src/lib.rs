@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Admin web UI: the graphical front end (ADR 0005).
+
+use std::sync::Arc;
+
+use argon2::password_hash::{PasswordHasher, SaltString, rand_core::OsRng};
+use argon2::{Argon2, PasswordHash, PasswordVerifier};
+use axum::Router;
+use pmbj_engine::Engine;
+use pmbj_store::Store;
+
+mod ui;
+
+const ADMIN_PW_KEY: &str = "admin.password";
+
+#[derive(Clone)]
+pub struct WebState {
+    pub engine: Arc<Engine>,
+    /// Allow the admin UI from non-loopback clients.
+    pub admin_remote: bool,
+    pub(crate) sessions: Arc<ui::Sessions>,
+}
+
+impl WebState {
+    #[must_use]
+    pub fn new(engine: Arc<Engine>, admin_remote: bool) -> Self {
+        Self {
+            engine,
+            admin_remote,
+            sessions: Arc::new(ui::Sessions::default()),
+        }
+    }
+}
+
+/// Stores the admin UI password as an Argon2id hash.
+pub fn set_admin_password(store: &Store, password: &str) -> Result<(), pmbj_store::Error> {
+    if password.chars().count() < 12 {
+        return Err(pmbj_store::Error::Invalid(
+            "use at least 12 characters".into(),
+        ));
+    }
+    let salt = SaltString::generate(&mut OsRng);
+    let hash = Argon2::default()
+        .hash_password(password.as_bytes(), &salt)
+        .map_err(|e| pmbj_store::Error::Invalid(e.to_string()))?
+        .to_string();
+    store.kv_set(ADMIN_PW_KEY, hash.as_bytes())
+}
+
+pub(crate) fn check_admin_password(store: &Store, password: &str) -> bool {
+    let Ok(Some(stored)) = store.kv_get(ADMIN_PW_KEY) else {
+        return false;
+    };
+    let Ok(stored) = String::from_utf8(stored) else {
+        return false;
+    };
+    let Ok(parsed) = PasswordHash::new(&stored) else {
+        return false;
+    };
+    Argon2::default()
+        .verify_password(password.as_bytes(), &parsed)
+        .is_ok()
+}
+
+pub(crate) fn admin_password_set(store: &Store) -> bool {
+    matches!(store.kv_get(ADMIN_PW_KEY), Ok(Some(_)))
+}
+
+pub fn router(state: WebState) -> Router {
+    ui::routes(state)
+}

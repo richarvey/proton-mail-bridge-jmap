@@ -19,7 +19,7 @@ pub fn bool_from_int<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> 
     })
 }
 
-fn null_as_default<'de, D, T>(d: D) -> Result<T, D::Error>
+pub fn null_as_default<'de, D, T>(d: D) -> Result<T, D::Error>
 where
     D: Deserializer<'de>,
     T: Default + Deserialize<'de>,
@@ -66,7 +66,9 @@ pub struct Auth {
 
 impl std::fmt::Debug for Auth {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Auth").field("two_fa", &self.two_fa).finish_non_exhaustive()
+        f.debug_struct("Auth")
+            .field("two_fa", &self.two_fa)
+            .finish_non_exhaustive()
     }
 }
 

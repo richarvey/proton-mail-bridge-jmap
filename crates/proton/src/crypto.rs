@@ -45,7 +45,11 @@ pub fn derive_key_passphrase(
     }));
     let srp = proton_crypto::new_srp_provider();
     let secret = salts
-        .salt_for_key(&srp, &KeyId::from(primary.id.clone()), mailbox_password.expose_secret().as_bytes())
+        .salt_for_key(
+            &srp,
+            &KeyId::from(primary.id.clone()),
+            mailbox_password.expose_secret().as_bytes(),
+        )
         .map_err(|e| Error::Crypto(format!("key salt: {e}")))?;
     Ok(SecretBox::new(Box::new(secret.as_bytes().to_vec())))
 }
@@ -72,7 +76,12 @@ pub trait MailCrypto: Send + Sync {
     /// Decrypts an armored message body addressed to `address_id`.
     fn decrypt_message(&self, address_id: &str, armored: &str) -> Result<Vec<u8>>;
     /// Decrypts an attachment's data packet with its base64 key packets.
-    fn decrypt_attachment(&self, address_id: &str, key_packets_b64: &str, data: &[u8]) -> Result<Vec<u8>>;
+    fn decrypt_attachment(
+        &self,
+        address_id: &str,
+        key_packets_b64: &str,
+        data: &[u8],
+    ) -> Result<Vec<u8>>;
     /// Encrypts `plaintext` to the address's own primary key (draft bodies), armored.
     fn encrypt_to_address(&self, address_id: &str, plaintext: &[u8]) -> Result<String>;
     /// Address ids whose keys unlocked.
@@ -82,7 +91,11 @@ pub trait MailCrypto: Send + Sync {
 }
 
 /// Unlocks user and address keys with the derived key passphrase.
-pub fn unlock(user: &User, addresses: &[Address], key_pass: &SecretBox<Vec<u8>>) -> Result<Arc<dyn MailCrypto>> {
+pub fn unlock(
+    user: &User,
+    addresses: &[Address],
+    key_pass: &SecretBox<Vec<u8>>,
+) -> Result<Arc<dyn MailCrypto>> {
     let provider = proton_crypto::new_pgp_provider();
     let ring = Keyring::unlock(provider, user, addresses, key_pass)?;
     Ok(Arc::new(ring))
@@ -94,7 +107,12 @@ pub(crate) struct Keyring<P: PGPProviderSync> {
 }
 
 impl<P: PGPProviderSync> Keyring<P> {
-    fn unlock(provider: P, user: &User, addresses: &[Address], key_pass: &SecretBox<Vec<u8>>) -> Result<Self> {
+    fn unlock(
+        provider: P,
+        user: &User,
+        addresses: &[Address],
+        key_pass: &SecretBox<Vec<u8>>,
+    ) -> Result<Self> {
         let secret = KeySecret::new(key_pass.expose_secret().clone());
         // Go skips inactive user keys (`keyring.go:152`); the Rust crate does not.
         let user_keys = UserKeys::new(user.keys.iter().filter(|k| k.active).map(to_locked));
@@ -120,7 +138,10 @@ impl<P: PGPProviderSync> Keyring<P> {
         if map.is_empty() {
             return Err(Error::Crypto("no address keys could be unlocked".into()));
         }
-        Ok(Self { provider, addresses: map })
+        Ok(Self {
+            provider,
+            addresses: map,
+        })
     }
 
     pub(crate) fn keys_for(&self, address_id: &str) -> Result<&UnlockedAddressKeys<P>> {
@@ -132,7 +153,12 @@ impl<P: PGPProviderSync> Keyring<P> {
     /// Keys to try for decryption: the address's own first, then all others.
     fn decryption_order(&self, address_id: &str) -> Vec<&UnlockedAddressKeys<P>> {
         let mut v: Vec<_> = self.addresses.get(address_id).into_iter().collect();
-        v.extend(self.addresses.iter().filter(|(k, _)| k.as_str() != address_id).map(|(_, v)| v));
+        v.extend(
+            self.addresses
+                .iter()
+                .filter(|(k, _)| k.as_str() != address_id)
+                .map(|(_, v)| v),
+        );
         v
     }
 }
@@ -154,7 +180,12 @@ impl<P: PGPProviderSync> MailCrypto for Keyring<P> {
         Err(last.map_or_else(|| Error::Crypto("no keys".into()), Error::from))
     }
 
-    fn decrypt_attachment(&self, address_id: &str, key_packets_b64: &str, data: &[u8]) -> Result<Vec<u8>> {
+    fn decrypt_attachment(
+        &self,
+        address_id: &str,
+        key_packets_b64: &str,
+        data: &[u8],
+    ) -> Result<Vec<u8>> {
         let kp = B64
             .decode(key_packets_b64.trim())
             .map_err(|e| Error::Crypto(format!("attachment key packets: {e}")))?;

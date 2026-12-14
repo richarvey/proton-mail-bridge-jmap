@@ -31,7 +31,12 @@ fn hash(token: &str) -> Vec<u8> {
 impl Store {
     /// Creates a token for one account. Returns its info and the plaintext,
     /// which is never stored and cannot be shown again.
-    pub fn create_token(&self, account_id: &str, name: &str, expires_days: Option<u32>) -> Result<(TokenInfo, String)> {
+    pub fn create_token(
+        &self,
+        account_id: &str,
+        name: &str,
+        expires_days: Option<u32>,
+    ) -> Result<(TokenInfo, String)> {
         if name.trim().is_empty() || name.len() > 100 {
             return Err(Error::Invalid("token name must be 1-100 characters".into()));
         }
@@ -74,7 +79,10 @@ impl Store {
                 )
                 .optional()?;
             if let Some((id, account)) = found {
-                c.execute("UPDATE tokens SET last_used = ?2 WHERE id = ?1", params![id, t])?;
+                c.execute(
+                    "UPDATE tokens SET last_used = ?2 WHERE id = ?1",
+                    params![id, t],
+                )?;
                 return Ok(Some(account));
             }
             Ok(None)
@@ -122,7 +130,10 @@ mod tests {
         let a = s.upsert_account("a@proton.me", "u1", "A").unwrap();
         let (info, plain) = s.create_token(&a.id, "laptop", None).unwrap();
         assert!(plain.starts_with("pmbj_"));
-        assert_eq!(s.verify_token(&plain).unwrap().as_deref(), Some(a.id.as_str()));
+        assert_eq!(
+            s.verify_token(&plain).unwrap().as_deref(),
+            Some(a.id.as_str())
+        );
         assert_eq!(s.verify_token("pmbj_nope").unwrap(), None);
         assert!(s.revoke_token(&info.id).unwrap());
         assert_eq!(s.verify_token(&plain).unwrap(), None);

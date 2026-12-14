@@ -51,7 +51,9 @@ pub async fn login(
 ) -> Result<LoginOutcome> {
     http.set_session(None).await;
     let info: AuthInfo = http
-        .call(Method::POST, "/auth/v4/info", |r| r.json(&json!({ "Username": username })))
+        .call(Method::POST, "/auth/v4/info", |r| {
+            r.json(&json!({ "Username": username }))
+        })
         .await?;
 
     let srp = proton_crypto::new_srp_provider();

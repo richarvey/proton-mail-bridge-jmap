@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Proton → store conversions: labels to mailboxes, metadata to email rows.
 
-use pmbj_proton::types::{Label, MailAddress, MessageMetadata, label_type, message_flag, system_label};
+use pmbj_proton::types::{
+    Label, MailAddress, MessageMetadata, label_type, message_flag, system_label,
+};
 use pmbj_store::emails::EmailUpsert;
 use pmbj_store::mailboxes::MailboxUpsert;
 use serde_json::json;
@@ -97,7 +99,10 @@ pub fn email_upsert(m: &MessageMetadata) -> EmailUpsert {
         proton_id: m.id.clone(),
         thread_key: thread_key(m),
         address_id: m.address_id.clone(),
-        external_id: m.external_id.trim_matches(|c| c == '<' || c == '>').to_owned(),
+        external_id: m
+            .external_id
+            .trim_matches(|c| c == '<' || c == '>')
+            .to_owned(),
         subject: m.subject.clone(),
         from: addr_json(&sender),
         to: addr_json(&m.to_list),
@@ -109,7 +114,9 @@ pub fn email_upsert(m: &MessageMetadata) -> EmailUpsert {
         unread: m.unread,
         starred: m.starred(),
         flags: m.flags,
-        replied: m.is_replied || m.is_replied_all || m.flags & (message_flag::REPLIED | message_flag::REPLIED_ALL) != 0,
+        replied: m.is_replied
+            || m.is_replied_all
+            || m.flags & (message_flag::REPLIED | message_flag::REPLIED_ALL) != 0,
         forwarded: m.is_forwarded || m.flags & message_flag::FORWARDED != 0,
         is_draft: m.is_draft(),
         num_attachments: m.num_attachments,
@@ -128,7 +135,10 @@ mod tests {
             label_ids: vec!["0".into(), "5".into(), "10".into()],
             flags: message_flag::RECEIVED | message_flag::REPLIED,
             unread: true,
-            sender: Some(MailAddress { name: "Ann".into(), address: "ann@x.org".into() }),
+            sender: Some(MailAddress {
+                name: "Ann".into(),
+                address: "ann@x.org".into(),
+            }),
             external_id: "<abc@x.org>".into(),
             ..Default::default()
         };
@@ -137,13 +147,20 @@ mod tests {
         assert_eq!(e.thread_key, "m:p1");
         assert_eq!(e.external_id, "abc@x.org");
         assert!(e.from.contains("ann@x.org"));
-        let with_conv = MessageMetadata { conversation_id: Some("c9".into()), ..m };
+        let with_conv = MessageMetadata {
+            conversation_id: Some("c9".into()),
+            ..m
+        };
         assert_eq!(thread_key(&with_conv), "c:c9");
     }
 
     #[test]
     fn contact_groups_are_not_mailboxes() {
-        let l = Label { id: "g".into(), kind: label_type::CONTACT_GROUP, ..Default::default() };
+        let l = Label {
+            id: "g".into(),
+            kind: label_type::CONTACT_GROUP,
+            ..Default::default()
+        };
         assert!(user_mailbox(&l, 0).is_none());
     }
 }
