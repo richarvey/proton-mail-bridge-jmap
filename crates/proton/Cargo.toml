@@ -25,3 +25,6 @@ rand.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+pmbj-testkit = { path = "../testkit" }

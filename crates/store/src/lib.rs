@@ -11,6 +11,7 @@ pub mod blobs;
 pub mod changes;
 pub mod keys;
 pub mod emails;
+pub mod identities;
 pub mod mail_query;
 pub mod mailboxes;
 pub mod search;

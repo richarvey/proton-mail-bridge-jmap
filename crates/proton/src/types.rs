@@ -176,7 +176,7 @@ pub mod system_label {
     pub const ALL_SCHEDULED: &str = "12";
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "PascalCase")]
 pub struct Label {
     #[serde(rename = "ID")]

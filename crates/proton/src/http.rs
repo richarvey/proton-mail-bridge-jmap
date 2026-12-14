@@ -80,9 +80,9 @@ pub struct ProtonHttp {
     on_refresh: RwLock<Option<RefreshHook>>,
 }
 
-/// Installs the ring crypto provider for rustls. Safe to call repeatedly.
+/// Installs the aws-lc-rs crypto provider (post-quantum hybrid key exchange) for rustls. Safe to call repeatedly.
 pub fn install_crypto_provider() {
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
 }
 
 impl ProtonHttp {
@@ -135,7 +135,9 @@ impl ProtonHttp {
         F: Fn(RequestBuilder) -> RequestBuilder,
     {
         let bytes = self.call_bytes(method, path, build).await?;
-        serde_json::from_slice(&bytes).map_err(|e| Error::Decode(format!("{path}: {e}")))
+        // Some write endpoints answer with an empty body.
+        let body: &[u8] = if bytes.iter().all(u8::is_ascii_whitespace) { b"null" } else { &bytes };
+        serde_json::from_slice(body).map_err(|e| Error::Decode(format!("{path}: {e}")))
     }
 
     /// Like [`call`](Self::call) but returns the raw body (attachments).

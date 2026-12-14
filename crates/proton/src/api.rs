@@ -270,7 +270,11 @@ async fn label_call(http: &ProtonHttp, path: &str, label_id: &str, ids: &[String
     let mut undo = Vec::new();
     for chunk in ids.chunks(MAX_PAGE_SIZE) {
         let body = json!({ "LabelID": label_id, "IDs": chunk });
-        let r: LabelRes = http.call(Method::PUT, path, |r| r.json(&body)).await?;
+        // The fake server answers with an empty body; the real API with Responses.
+        let r: LabelRes = http
+            .call::<Option<LabelRes>, _>(Method::PUT, path, |r| r.json(&body))
+            .await?
+            .unwrap_or(LabelRes { responses: Vec::new(), undo_token: None });
         if let Some(t) = r.undo_token {
             undo.push(t);
         }
