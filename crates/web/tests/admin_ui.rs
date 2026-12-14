@@ -165,14 +165,28 @@ async fn admin_flow() {
     );
 
     // Desktop sign-in links: work once, only for /admin targets.
-    let fresh = reqwest::Client::builder().cookie_store(true).build().unwrap();
+    let fresh = reqwest::Client::builder()
+        .cookie_store(true)
+        .build()
+        .unwrap();
     let link = format!("{base}{}", web.one_time_login_path("/admin/accounts/new"));
     let r = fresh.get(&link).send().await.unwrap();
-    assert!(r.url().path().ends_with("/admin/accounts/new"), "{}", r.url());
+    assert!(
+        r.url().path().ends_with("/admin/accounts/new"),
+        "{}",
+        r.url()
+    );
     let r = reqwest::get(&link).await.unwrap();
     assert!(r.text().await.unwrap().contains("already used"));
     let evil = format!("{base}{}", web.one_time_login_path("https://evil.example/"));
-    let r = reqwest::Client::builder().cookie_store(true).build().unwrap().get(&evil).send().await.unwrap();
+    let r = reqwest::Client::builder()
+        .cookie_store(true)
+        .build()
+        .unwrap()
+        .get(&evil)
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.url().path(), "/admin");
 
     // Sign out ends the session.
