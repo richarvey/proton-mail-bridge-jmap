@@ -15,6 +15,7 @@ pub mod keys;
 pub mod mail_query;
 pub mod mailboxes;
 pub mod search;
+pub mod submissions;
 pub mod tokens;
 
 pub use keys::MasterKey;

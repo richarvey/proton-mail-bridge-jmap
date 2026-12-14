@@ -5,12 +5,19 @@
 
 use proton_crypto::crypto::{
     DataEncoding, Decryptor, DecryptorSync, Encryptor, EncryptorSync, PGPMessage, PGPProviderSync,
-    SessionKeyAlgorithm, Signer, SignerSync,
+    SessionKeyAlgorithm, Signer, SignerSync, VerifiedData,
 };
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::crypto::Keyring;
 use crate::error::{Error, Result};
+
+/// Facts about a recipient public key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeyInfo {
+    pub fingerprint: String,
+    pub can_encrypt: bool,
+}
 
 /// A session key as raw bytes plus Proton's algorithm name (`aes256`, `aes128`).
 #[derive(Clone, Zeroize, ZeroizeOnDrop)]
@@ -58,14 +65,10 @@ fn algo_from(name: &str) -> SessionKeyAlgorithm {
 pub trait SendCrypto: Send + Sync {
     /// Encrypts and signs `body` with a new session key; returns the data packet.
     fn encrypt_body(&self, address_id: &str, body: &[u8]) -> Result<SplitBody>;
-    /// Encrypts a session key to an armored public key; returns key packets.
-    fn encrypt_session_key_to(
-        &self,
-        armored_public_key: &str,
-        sk: &RawSessionKey,
-    ) -> Result<Vec<u8>>;
-    /// Whether an armored public key can be imported and used to encrypt.
-    fn usable_public_key(&self, armored_public_key: &str) -> bool;
+    /// Encrypts a session key to a public key (armored or binary); returns key packets.
+    fn encrypt_session_key_to(&self, public_key: &[u8], sk: &RawSessionKey) -> Result<Vec<u8>>;
+    /// Fingerprint and current encryption capability of a public key, if it parses.
+    fn key_info(&self, public_key: &[u8]) -> Option<KeyInfo>;
     /// Encrypts and signs an attachment for upload.
     fn encrypt_attachment(&self, address_id: &str, data: &[u8]) -> Result<EncryptedAttachment>;
     /// Decrypts attachment key packets (base64) to the session key.
@@ -78,6 +81,16 @@ pub trait SendCrypto: Send + Sync {
     fn encrypt_and_sign_armored(&self, address_id: &str, data: &[u8]) -> Result<String>;
     /// The armored public key of the address's primary key.
     fn address_public_key(&self, address_id: &str) -> Result<String>;
+    /// Decrypts a split message (key packets + data packet) with this
+    /// account's keys. Used to self-check packages and in tests.
+    fn decrypt_split(
+        &self,
+        address_id: &str,
+        key_packets: &[u8],
+        data_packet: &[u8],
+    ) -> Result<Vec<u8>>;
+    /// Decrypts a data packet with a clear session key (Clear/ClearMIME schemes).
+    fn decrypt_with_session_key(&self, sk: &RawSessionKey, data_packet: &[u8]) -> Result<Vec<u8>>;
     /// Verifies (and if needed decrypts) a contact card with the user keys.
     /// Returns the vCard text only when the signature checks out.
     fn verified_contact_card(
@@ -149,14 +162,10 @@ impl<P: PGPProviderSync> SendCrypto for Keyring<P> {
         })
     }
 
-    fn encrypt_session_key_to(
-        &self,
-        armored_public_key: &str,
-        sk: &RawSessionKey,
-    ) -> Result<Vec<u8>> {
+    fn encrypt_session_key_to(&self, public_key: &[u8], sk: &RawSessionKey) -> Result<Vec<u8>> {
         let pubkey = self
             .provider
-            .public_key_import(armored_public_key.as_bytes(), DataEncoding::Armor)?;
+            .public_key_import(public_key, DataEncoding::Auto)?;
         let sk = self
             .provider
             .session_key_import(&sk.key, algo_from(&sk.algorithm))?;
@@ -168,24 +177,16 @@ impl<P: PGPProviderSync> SendCrypto for Keyring<P> {
         Ok(packets)
     }
 
-    fn usable_public_key(&self, armored_public_key: &str) -> bool {
-        let Ok(pubkey) = self
+    fn key_info(&self, public_key: &[u8]) -> Option<KeyInfo> {
+        use proton_crypto::crypto::AccessKeyInfo as _;
+        let k = self
             .provider
-            .public_key_import(armored_public_key.as_bytes(), DataEncoding::Armor)
-        else {
-            return false;
-        };
-        let Ok(sk) = self
-            .provider
-            .session_key_generate(SessionKeyAlgorithm::Aes256)
-        else {
-            return false;
-        };
-        self.provider
-            .new_encryptor()
-            .with_encryption_key(&pubkey)
-            .encrypt_session_key(&sk)
-            .is_ok()
+            .public_key_import(public_key, DataEncoding::Auto)
+            .ok()?;
+        Some(KeyInfo {
+            fingerprint: k.key_fingerprint().to_string().to_ascii_lowercase(),
+            can_encrypt: k.can_encrypt(proton_crypto::crypto_clock().unix_time()),
+        })
     }
 
     fn encrypt_attachment(&self, address_id: &str, data: &[u8]) -> Result<EncryptedAttachment> {
@@ -243,6 +244,38 @@ impl<P: PGPProviderSync> SendCrypto for Keyring<P> {
             .with_signing_key(&key.private_key)
             .encrypt(data)?;
         String::from_utf8(msg.armor()?).map_err(|e| Error::Crypto(e.to_string()))
+    }
+
+    fn decrypt_split(
+        &self,
+        address_id: &str,
+        key_packets: &[u8],
+        data_packet: &[u8],
+    ) -> Result<Vec<u8>> {
+        let keys = self.keys_for(address_id)?;
+        let sk = self
+            .provider
+            .new_decryptor()
+            .with_decryption_key_refs(keys.as_slice())
+            .decrypt_session_key(key_packets)?;
+        Ok(self
+            .provider
+            .new_decryptor()
+            .with_session_key(sk)
+            .decrypt(data_packet, DataEncoding::Bytes)?
+            .into_vec())
+    }
+
+    fn decrypt_with_session_key(&self, sk: &RawSessionKey, data_packet: &[u8]) -> Result<Vec<u8>> {
+        let sk = self
+            .provider
+            .session_key_import(&sk.key, algo_from(&sk.algorithm))?;
+        Ok(self
+            .provider
+            .new_decryptor()
+            .with_session_key(sk)
+            .decrypt(data_packet, DataEncoding::Bytes)?
+            .into_vec())
     }
 
     fn verified_contact_card(

@@ -144,3 +144,77 @@ async fn events_report_new_messages() {
         "{ev:?}"
     );
 }
+
+/// Round trip of what `send` builds, between two real fake-server accounts:
+/// recipient key packets (Internal/PGP), clear session keys (Clear schemes),
+/// and attachment keys.
+#[tokio::test]
+async fn package_crypto_round_trip() {
+    let Some(fake) = FakeProton::from_env() else {
+        return skip("package_crypto_round_trip");
+    };
+    let mut rings = Vec::new();
+    for name in ["pa", "pb"] {
+        let u = fake.create_user(name).await;
+        let http = client(&fake);
+        auth::login(
+            &http,
+            &u.username,
+            &SecretString::from(u.password.clone()),
+            None,
+        )
+        .await
+        .unwrap();
+        let me = api::get_user(&http).await.unwrap();
+        let addrs = api::get_addresses(&http).await.unwrap();
+        let salts = api::get_salts(&http).await.unwrap();
+        let kp =
+            crypto::derive_key_passphrase(&SecretString::from(u.password.clone()), &salts, &me)
+                .unwrap();
+        rings.push((
+            crypto::unlock(&me, &addrs, &kp).unwrap(),
+            addrs[0].id.clone(),
+        ));
+    }
+    let (a, a_addr) = &rings[0];
+    let (b, b_addr) = &rings[1];
+    let split = a.send().encrypt_body(a_addr, b"package body").unwrap();
+    // Internal / PGP: session key encrypted to B's public key.
+    let b_pub = b.send().address_public_key(b_addr).unwrap();
+    let kp = a
+        .send()
+        .encrypt_session_key_to(b_pub.as_bytes(), &split.session_key)
+        .unwrap();
+    assert_eq!(
+        b.send()
+            .decrypt_split(b_addr, &kp, &split.data_packet)
+            .unwrap(),
+        b"package body"
+    );
+    // Clear schemes: the clear session key alone decrypts the body.
+    assert_eq!(
+        b.send()
+            .decrypt_with_session_key(&split.session_key, &split.data_packet)
+            .unwrap(),
+        b"package body"
+    );
+    // (No negative check that A cannot read B's packets: with FAST_KEYS=1 the
+    // fake server gives every user the same precomputed key.)
+    // Attachments: session key from our own key packets, re-encrypted for B.
+    let att = a.send().encrypt_attachment(a_addr, b"file bytes").unwrap();
+    let kp_b64 = pmbj_proton::api_send::b64(&att.key_packets);
+    let sk = a.send().attachment_session_key(a_addr, &kp_b64).unwrap();
+    let for_b = a
+        .send()
+        .encrypt_session_key_to(b_pub.as_bytes(), &sk)
+        .unwrap();
+    assert_eq!(
+        b.send()
+            .decrypt_split(b_addr, &for_b, &att.data_packet)
+            .unwrap(),
+        b"file bytes"
+    );
+    // Key info for a real key.
+    let info = a.send().key_info(b_pub.as_bytes()).unwrap();
+    assert!(info.can_encrypt && !info.fingerprint.is_empty());
+}

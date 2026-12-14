@@ -20,6 +20,7 @@ pub mod events;
 pub mod login;
 pub mod rfc822;
 pub mod send;
+pub mod send_prefs;
 pub mod sync;
 pub mod write;
 

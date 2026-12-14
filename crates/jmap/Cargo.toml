@@ -31,6 +31,7 @@ pmbj-testkit = { path = "../testkit" }
 jmap-client = { version = "0.4", default-features = false, features = ["async"] }
 reqwest.workspace = true
 secrecy.workspace = true
+rand.workspace = true
 
 [lints]
 workspace = true
