@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! The admin web UI end to end: sign-in, CSRF, adding a Proton account
+//! (fake server), tokens, and the security headers.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::Duration;
+
+use pmbj_engine::{Engine, EngineConfig};
+use pmbj_proton::ProtonConfig;
+use pmbj_store::{MasterKey, Store};
+use pmbj_testkit::{FakeProton, skip};
+
+fn find_csrf(html: &str) -> String {
+    let i = html.find(r#"name="csrf" value=""#).expect("csrf field");
+    let rest = &html[i + 19..];
+    rest[..rest.find('"').unwrap()].to_owned()
+}
+
+#[tokio::test]
+async fn admin_flow() {
+    let Some(fake) = FakeProton::from_env() else {
+        return skip("admin_flow");
+    };
+    let store = Arc::new(Store::open_in_memory(&MasterKey::generate()).unwrap());
+    pmbj_web::set_admin_password(&store, "correct horse battery").unwrap();
+    let engine = Engine::new(
+        store.clone(),
+        EngineConfig {
+            proton: ProtonConfig {
+                base_url: fake.api_url.clone(),
+                ..ProtonConfig::default()
+            },
+            poll_interval: Duration::from_millis(500),
+            index_bodies: false,
+            ..EngineConfig::default()
+        },
+    );
+    let app = pmbj_web::router(pmbj_web::WebState::new(engine.clone(), false, false));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        axum::serve(
+            listener,
+            app.into_make_service_with_connect_info::<SocketAddr>(),
+        )
+        .await
+    });
+    let base = format!("http://{addr}");
+    let c = reqwest::Client::builder()
+        .cookie_store(true)
+        .redirect(reqwest::redirect::Policy::limited(5))
+        .build()
+        .unwrap();
+
+    // Unauthenticated: redirected to sign-in; security headers present.
+    let r = c.get(format!("{base}/admin")).send().await.unwrap();
+    assert!(r.url().path().ends_with("/admin/login"));
+    let csp = r
+        .headers()
+        .get("content-security-policy")
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_owned();
+    assert!(csp.contains("default-src 'none'") && csp.contains("frame-ancestors 'none'"));
+    let page = r.text().await.unwrap();
+    assert!(page.contains(r#"<html lang="en">"#) && page.contains("Skip to main content"));
+
+    // Wrong password, then right.
+    let r = c
+        .post(format!("{base}/admin/login"))
+        .form(&[("password", "nope")])
+        .send()
+        .await
+        .unwrap();
+    assert!(r.text().await.unwrap().contains("not correct"));
+    let r = c
+        .post(format!("{base}/admin/login"))
+        .form(&[("password", "correct horse battery")])
+        .send()
+        .await
+        .unwrap();
+    let html = r.text().await.unwrap();
+    assert!(html.contains("No accounts yet"), "{html}");
+    let token = find_csrf(&html);
+
+    // CSRF is enforced.
+    let r = c
+        .post(format!("{base}/admin/accounts/new"))
+        .form(&[
+            ("csrf", "bad"),
+            ("username", "x"),
+            ("password", "y"),
+            ("token_name", "t"),
+        ])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status().as_u16(), 403);
+
+    // Add a Proton account through the form.
+    let user = fake.create_user("ui").await;
+    let r = c
+        .post(format!("{base}/admin/accounts/new"))
+        .form(&[
+            ("csrf", token.as_str()),
+            ("username", user.username.as_str()),
+            ("password", user.password.as_str()),
+            ("token_name", "laptop"),
+        ])
+        .send()
+        .await
+        .unwrap();
+    let html = r.text().await.unwrap();
+    assert!(
+        html.contains("Client credentials for") && html.contains("pmbj_"),
+        "{html}"
+    );
+    assert!(html.contains("jmap+oauthbearer://"));
+
+    // Dashboard lists the account and its token; create and revoke another.
+    let html = c
+        .get(format!("{base}/admin"))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(html.contains(&user.email) && html.contains("laptop"));
+    let account = store.account_by_email(&user.email).unwrap().unwrap();
+    let r = c
+        .post(format!("{base}/admin/accounts/{}/tokens", account.id))
+        .form(&[
+            ("csrf", token.as_str()),
+            ("name", "phone"),
+            ("expires", "30"),
+        ])
+        .send()
+        .await
+        .unwrap();
+    assert!(r.text().await.unwrap().contains("pmbj_"));
+    let phone = store
+        .tokens(Some(&account.id))
+        .unwrap()
+        .into_iter()
+        .find(|t| t.name == "phone")
+        .unwrap();
+    assert!(phone.expires_at.is_some());
+    c.post(format!("{base}/admin/tokens/{}/revoke", phone.id))
+        .form(&[("csrf", token.as_str())])
+        .send()
+        .await
+        .unwrap();
+    assert!(
+        store
+            .tokens(Some(&account.id))
+            .unwrap()
+            .iter()
+            .any(|t| t.name == "phone" && t.revoked)
+    );
+
+    // Sign out ends the session.
+    c.post(format!("{base}/admin/logout"))
+        .form(&[("csrf", token.as_str())])
+        .send()
+        .await
+        .unwrap();
+    let r = c.get(format!("{base}/admin")).send().await.unwrap();
+    assert!(r.url().path().ends_with("/admin/login"));
+}

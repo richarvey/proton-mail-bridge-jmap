@@ -51,6 +51,7 @@ pub async fn serve(cli: &Cli, store: Arc<Store>) -> Result<()> {
     let app = pmbj_jmap::router(state).merge(pmbj_web::router(pmbj_web::WebState::new(
         engine.clone(),
         *admin_remote,
+        tls_on,
     )));
     let svc = app.into_make_service_with_connect_info::<SocketAddr>();
 

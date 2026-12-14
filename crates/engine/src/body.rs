@@ -2,7 +2,6 @@
 //! Fetches, decrypts, rebuilds and caches message bodies; feeds the search index.
 
 use std::sync::Arc;
-use std::time::Duration;
 
 use pmbj_proton::api;
 use pmbj_store::emails::EmailRow;

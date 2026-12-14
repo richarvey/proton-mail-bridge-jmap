@@ -151,3 +151,38 @@ async fn protocol_errors_and_back_references() {
         .unwrap();
     assert_eq!(res.status().as_u16(), 401);
 }
+
+#[tokio::test]
+async fn eventsource_push() {
+    let Some(fake) = FakeProton::from_env() else {
+        return skip("eventsource_push");
+    };
+    let h = harness(fake, "es", 1).await;
+    let url = format!(
+        "http://{}/jmap/eventsource?types=*&closeafter=state&ping=0",
+        h.addr
+    );
+    let req = reqwest::Client::new().get(url).bearer_auth(&h.token).send();
+    let user = h.user.clone();
+    let fake = FakeProton::from_env().unwrap();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        fake.import(
+            &user,
+            &sample_message("p@example.org", &user.email, "Push", "b", "push@x"),
+            &["0"],
+            true,
+        )
+        .await;
+    });
+    let res = tokio::time::timeout(Duration::from_secs(20), async {
+        req.await.unwrap().text().await.unwrap()
+    })
+    .await
+    .expect("no StateChange within 20s");
+    assert!(res.contains("event: state"), "{res}");
+    assert!(
+        res.contains("\"@type\":\"StateChange\"") && res.contains("\"Email\""),
+        "{res}"
+    );
+}

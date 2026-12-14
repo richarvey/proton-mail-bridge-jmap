@@ -9,6 +9,10 @@ use axum::Router;
 use pmbj_engine::Engine;
 use pmbj_store::Store;
 
+mod accounts;
+mod html;
+mod pending;
+mod session;
 mod ui;
 
 const ADMIN_PW_KEY: &str = "admin.password";
@@ -18,16 +22,19 @@ pub struct WebState {
     pub engine: Arc<Engine>,
     /// Allow the admin UI from non-loopback clients.
     pub admin_remote: bool,
-    pub(crate) sessions: Arc<ui::Sessions>,
+    /// The server speaks TLS (cookies get `Secure`).
+    pub tls: bool,
+    pub(crate) sessions: Arc<session::Sessions>,
 }
 
 impl WebState {
     #[must_use]
-    pub fn new(engine: Arc<Engine>, admin_remote: bool) -> Self {
+    pub fn new(engine: Arc<Engine>, admin_remote: bool, tls: bool) -> Self {
         Self {
             engine,
             admin_remote,
-            sessions: Arc::new(ui::Sessions::default()),
+            tls,
+            sessions: Arc::new(session::Sessions::default()),
         }
     }
 }

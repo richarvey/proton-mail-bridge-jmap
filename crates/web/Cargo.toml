@@ -18,12 +18,17 @@ serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
 secrecy.workspace = true
-rust-embed.workspace = true
 argon2.workspace = true
 rand.workspace = true
 subtle.workspace = true
 hex.workspace = true
+chrono.workspace = true
 sha2.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+pmbj-testkit = { path = "../testkit" }
+pmbj-jmap.workspace = true
+reqwest = { workspace = true, features = ["form"] }
