@@ -39,6 +39,21 @@ impl WebState {
     }
 }
 
+impl WebState {
+    /// A URL path that signs the local user in once and opens `next` (an
+    /// `/admin` path). Used by the desktop tray app; valid for 60 seconds.
+    #[must_use]
+    pub fn one_time_login_path(&self, next: &str) -> String {
+        let token = self.sessions.issue_one_time();
+        let next = if next.starts_with("/admin") {
+            next
+        } else {
+            "/admin"
+        };
+        format!("/admin/auto/{token}?next={next}")
+    }
+}
+
 /// Stores the admin UI password as an Argon2id hash.
 pub fn set_admin_password(store: &Store, password: &str) -> Result<(), pmbj_store::Error> {
     if password.chars().count() < 12 {

@@ -21,6 +21,41 @@ fn when(t: Option<i64>) -> String {
         )
 }
 
+#[derive(Deserialize)]
+struct AutoQuery {
+    #[serde(default)]
+    next: String,
+}
+
+/// Redeems a desktop app sign-in link (local clients only).
+async fn auto_login(
+    _l: Local,
+    State(st): State<WebState>,
+    Path(token): Path<String>,
+    axum::extract::Query(q): axum::extract::Query<AutoQuery>,
+) -> Response {
+    if !st.sessions.redeem_one_time(&token) {
+        return page(
+            "Sign in",
+            None,
+            r#"<p class="error" role="alert">Error: this sign-in link has expired or was already used. Open the dashboard again from the tray menu.</p>"#,
+        );
+    }
+    let (id, _) = st.sessions.create();
+    // Only same-origin admin paths; anything else goes to the dashboard.
+    let next =
+        if q.next.starts_with("/admin") && !q.next.starts_with("//") && !q.next.contains("://") {
+            q.next
+        } else {
+            "/admin".to_owned()
+        };
+    let mut r = Redirect::to(&next).into_response();
+    if let Ok(v) = HeaderValue::from_str(&set_cookie(&id, st.tls)) {
+        r.headers_mut().insert(header::SET_COOKIE, v);
+    }
+    secure(r)
+}
+
 async fn style() -> Response {
     let mut r = include_str!("../static/style.css").into_response();
     r.headers_mut().insert(
@@ -271,6 +306,7 @@ pub fn routes(state: WebState) -> Router {
         .route("/admin/style.css", get(style))
         .route("/admin/login", get(login_page).post(login))
         .route("/admin/logout", post(logout))
+        .route("/admin/auto/{token}", get(auto_login))
         .route("/admin/cert.pem", get(cert))
         .route("/admin/tokens/{id}/revoke", post(revoke_token))
         .route("/admin/accounts/{id}/tokens", post(create_token))

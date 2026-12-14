@@ -38,7 +38,8 @@ async fn admin_flow() {
             ..EngineConfig::default()
         },
     );
-    let app = pmbj_web::router(pmbj_web::WebState::new(engine.clone(), false, false));
+    let web = pmbj_web::WebState::new(engine.clone(), false, false);
+    let app = pmbj_web::router(web.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     tokio::spawn(async move {
@@ -162,6 +163,17 @@ async fn admin_flow() {
             .iter()
             .any(|t| t.name == "phone" && t.revoked)
     );
+
+    // Desktop sign-in links: work once, only for /admin targets.
+    let fresh = reqwest::Client::builder().cookie_store(true).build().unwrap();
+    let link = format!("{base}{}", web.one_time_login_path("/admin/accounts/new"));
+    let r = fresh.get(&link).send().await.unwrap();
+    assert!(r.url().path().ends_with("/admin/accounts/new"), "{}", r.url());
+    let r = reqwest::get(&link).await.unwrap();
+    assert!(r.text().await.unwrap().contains("already used"));
+    let evil = format!("{base}{}", web.one_time_login_path("https://evil.example/"));
+    let r = reqwest::Client::builder().cookie_store(true).build().unwrap().get(&evil).send().await.unwrap();
+    assert_eq!(r.url().path(), "/admin");
 
     // Sign out ends the session.
     c.post(format!("{base}/admin/logout"))

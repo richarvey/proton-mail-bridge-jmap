@@ -35,6 +35,8 @@ struct Sess {
 #[derive(Default)]
 pub struct Sessions {
     inner: Mutex<HashMap<String, Sess>>,
+    /// Single-use sign-in links for the desktop app (token -> expiry).
+    one_time: Mutex<HashMap<String, i64>>,
     failures: Mutex<Vec<i64>>,
     pub(crate) pending: Mutex<HashMap<String, Pending>>,
 }
@@ -69,6 +71,22 @@ impl Sessions {
         m.get(id)
             .filter(|s| s.expires > now())
             .map(|s| s.csrf.clone())
+    }
+
+    /// Issues a sign-in link token valid once, for 60 seconds.
+    pub fn issue_one_time(&self) -> String {
+        let t = random_hex(32);
+        let mut m = lock(&self.one_time);
+        let now_ = now();
+        m.retain(|_, exp| *exp > now_);
+        m.insert(t.clone(), now_ + 60);
+        t
+    }
+
+    /// Consumes a one-time token; true if it was valid.
+    pub fn redeem_one_time(&self, token: &str) -> bool {
+        let mut m = lock(&self.one_time);
+        matches!(m.remove(token), Some(exp) if exp > now())
     }
 
     pub fn destroy(&self, id: &str) {
