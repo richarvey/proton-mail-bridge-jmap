@@ -104,23 +104,32 @@ impl FromRequestParts<AppState> for Authed {
     }
 }
 
-fn base_url(state: &AppState, headers: &HeaderMap) -> String {
+fn base_url(state: &AppState, uri: &axum::http::Uri, headers: &HeaderMap) -> String {
     if let Some(u) = &state.public_url {
         return u.trim_end_matches('/').to_owned();
     }
-    let host = headers
-        .get(header::HOST)
-        .and_then(|h| h.to_str().ok())
-        .unwrap_or("localhost");
+    // HTTP/2 carries host and port in the :authority pseudo-header (the URI),
+    // HTTP/1.1 in Host.
+    let host = uri
+        .authority()
+        .map(|a| a.as_str().to_owned())
+        .or_else(|| {
+            headers
+                .get(header::HOST)
+                .and_then(|h| h.to_str().ok())
+                .map(str::to_owned)
+        })
+        .unwrap_or_else(|| "localhost".to_owned());
     format!("{}://{host}", if state.tls { "https" } else { "http" })
 }
 
 async fn session_handler(
     State(state): State<AppState>,
     Authed(account): Authed,
+    uri: axum::http::Uri,
     headers: HeaderMap,
 ) -> Response {
-    let base = base_url(&state, &headers);
+    let base = base_url(&state, &uri, &headers);
     let body = session::session(&state.engine, &account, &base, &state.limits);
     json_response(StatusCode::OK, &body)
 }
