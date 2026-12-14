@@ -1,6 +1,6 @@
 # ADR 0004: Serve TLS from the binary (reverses "no TLS in v1")
 
-Status: proposed · 2026-12-14 · **needs your sign-off**
+Status: accepted · 2026-12-14 (approved in Phase 0 review)
 
 ## Context
 The brief said not to build TLS termination in v1. But the definition of

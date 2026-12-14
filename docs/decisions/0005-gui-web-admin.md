@@ -1,6 +1,6 @@
 # ADR 0005: The GUI is a web admin UI in the same binary; optional tray build
 
-Status: proposed · 2026-12-14 · **needs your sign-off**
+Status: accepted · 2026-12-14 (approved in Phase 0 review)
 
 ## Context
 The brief wants both a CLI and a GUI "like the official Bridge" and one

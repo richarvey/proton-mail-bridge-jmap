@@ -1,6 +1,6 @@
 # ADR 0002: SQLite via rusqlite, encrypted at rest with SQLCipher
 
-Status: proposed · 2026-12-14
+Status: accepted · 2026-12-14
 
 ## Context
 We need one SQLite file holding metadata, the change log, the body cache, the
@@ -38,8 +38,10 @@ Proton secrets are also sealed with XChaCha20-Poly1305 under an HKDF subkey.
 ## Consequences
 - Builds need perl, make and a C compiler, and take longer (CI caches it).
 - The **Phase 1 spike must prove** that a musl static build with vendored
-  OpenSSL works for x86_64 and aarch64. Fallback if it doesn't: option 1 plus a
-  plaintext FTS index, documented clearly. That would be a user-visible
-  security downgrade, so I would ask before falling back.
+  OpenSSL works for x86_64 and aarch64. **Agreed fallback** (Phase 0 review)
+  if it doesn't: keep the static binary, use plain SQLite, and encrypt
+  sensitive fields and blobs (bodies, secrets, cached attachments) with
+  XChaCha20-Poly1305. The FTS index and the sortable or filterable metadata
+  stay plaintext, and the README says so plainly.
 - A lost key means the database is unrecoverable. Recovery is a fresh login
   and full resync; Proton holds the source of truth.

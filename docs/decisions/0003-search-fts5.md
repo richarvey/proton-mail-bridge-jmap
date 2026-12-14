@@ -1,6 +1,6 @@
 # ADR 0003: Local full-text search with SQLite FTS5, not tantivy
 
-Status: proposed · 2026-12-14
+Status: accepted · 2026-12-14
 
 ## Context
 Proton can't search encrypted bodies server-side, so search must be local.

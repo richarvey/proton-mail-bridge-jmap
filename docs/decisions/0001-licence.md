@@ -1,6 +1,6 @@
 # ADR 0001: Licence AGPL-3.0-or-later, with MIT-sourced ports
 
-Status: proposed · 2026-12-14
+Status: accepted · 2026-12-14
 
 ## Context
 The service handles other people's decrypted mail over a network, so the

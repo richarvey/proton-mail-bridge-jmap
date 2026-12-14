@@ -1,6 +1,6 @@
 # ADR 0006: Proton crypto via proton-crypto-rs with the pure-Rust backend
 
-Status: proposed · 2026-12-14
+Status: accepted · 2026-12-14
 
 ## Decision
 Depend on crates.io `proton-crypto-account = "=0.20.1"` and

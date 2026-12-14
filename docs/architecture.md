@@ -1,6 +1,6 @@
 # proton-mail-bridge-jmap — architecture
 
-Status: **Phase 0 draft, awaiting review.** Nothing here is built yet.
+Status: **Phase 0 reviewed 2026-12-14.** Nothing here is built yet.
 
 An unofficial, self-hosted service that logs in to one or more Proton Mail
 accounts and serves them over JMAP (RFC 8620 core, RFC 8621 mail) so that
@@ -93,16 +93,22 @@ storage; it is a convenience, not a second UI.
 
 ## 4. Accounts and "multiple mailboxes"
 
-- One process serves **any number of Proton accounts**. Each Proton account
-  is one **JMAP account** (an `accountId` in the session object).
-- A Proton account's addresses (aliases, custom domains) are **JMAP Identities**
-  in that account, like Bridge's default "combined" mode. Bridge's "split"
-  mode (one mailbox tree per address) is not planned for v1. In JMAP it would
-  mean several JMAP accounts over one Proton account, which can be added later
-  without schema changes. *Open question 1.*
-- Bearer tokens are scoped to one or more JMAP accounts. A client with a token
-  for two accounts sees both in one session, which aerc and most clients
-  handle via `primaryAccounts` (aerc uses the primary only).
+Decided 2026-12-14: works like the official Bridge.
+
+- One process serves **any number of Proton accounts**. You log in to each
+  with its own Proton credentials (`login`, or Add account in the admin UI).
+- Each Proton account becomes one **JMAP account**, and the login **issues
+  separate client credentials for that account**: a bearer token, shown
+  once, plus a ready-made aerc `source`/`outgoing` snippet. This is the
+  equivalent of Bridge's per-account bridge password. A token is scoped to
+  exactly one account, so a mail client set up with it sees only that
+  mailbox. More tokens per account (one per device) come from
+  `token create --account <email>`.
+- A Proton account's addresses (aliases, custom domains) are **JMAP
+  Identities** in that account, like Bridge's default "combined" mode. Split
+  mode (one account per address) is not in v1.
+- Removing an account (`logout <email>` or the admin UI) revokes its tokens,
+  logs out the Proton session and deletes its cached data.
 
 ## 5. Proton layer
 
@@ -182,8 +188,9 @@ Behaviour that is part of the client:
   `Email/set` validates first: at most one folder-or-system-folder in
   `mailboxIds`. Messages can't be added to or removed from All Mail or
   Scheduled, and Inbox↔Sent moves are refused (Bridge does the same).
-- `Mailbox/set` (create/rename/delete user folders and labels via
-  `/core/v4/labels`) comes after v1 unless you want it in Phase 3.
+- `Mailbox/set` (create, rename, reparent and delete user folders and labels
+  via `POST/PUT/DELETE /core/v4/labels`) is **in v1, Phase 3** (decided
+  2026-12-14). System mailboxes can't be changed.
 
 ### 6.2 Email
 
@@ -196,7 +203,11 @@ Behaviour that is part of the client:
   draft created with `ParentID` + `Action=Reply` is sent. Our submission path
   always sets `ParentID`, so replies made through us get it. A client that sets
   `$answered` directly gets a local overlay, kept until the server's value
-  catches up. *Open question 4* covers other custom keywords.
+  catches up.
+- **Local keyword overlay**, decided 2026-12-14: keywords Proton can't store
+  (`$answered` set by a client, `$junk`, `$notjunk`, `$phishing`, user
+  keywords) are kept in SQLite per email and merged into `keywords`. They
+  are not visible to other Proton clients; the README says so.
 - Header-level properties (`subject`, `from`, `to`, `receivedAt`, `size`,
   `hasAttachment`, `preview`) come from cached metadata. `preview` and
   `bodyValues` need the decrypted body: fetched on demand, then cached
@@ -295,11 +306,13 @@ HTTP client and rate limiter.
   naming this project. It never claims to be `bridge`, `web-mail` or any other
   official app. **5001/5003 → stop and report; no fallback string.**
 - User-Agent: `proton-mail-bridge-jmap/<version> (unofficial; +<repo URL>)`.
-- Human verification (9001): the CLI and admin UI show the methods and the
-  `HumanVerificationToken` details, then stop. *Open question 2* asks whether
-  to offer Bridge's documented flow: the operator solves it themselves at
-  `verify.proton.me` in their own browser, then we retry with the HV headers.
-  That is not evasion, but the brief said "stop", so it is your call.
+- Human verification (9001), decided 2026-12-14: the CLI and admin UI print
+  the official link `https://verify.proton.me/?methods=<m>&token=<token>`
+  (Bridge `internal/hv/hv_default.go:28-32`) and stop. The operator completes
+  it in their own browser, then confirms in the CLI or UI. Only then do we
+  retry the login once, with `x-pm-human-verification-token` and
+  `-token-type`. We never touch the challenge itself. A second 9001 stops
+  the login.
 - CAPTCHA is never solved or automated.
 - FIDO2-only accounts: not supported in v1; reported clearly at login.
 
@@ -366,13 +379,14 @@ Behaviour follows Bridge; code comes from MIT sources only (research 03 §A):
    get/changes/query, Email/queryChanges (simple case), blob download,
    bearer tokens (CLI + admin UI), built-in TLS.
 3. Email/set: keywords, moves, destroy, drafts; local keyword overlay;
-   undo-on-partial-failure.
+   undo-on-partial-failure; Mailbox/set.
 4. Identity/get, upload, EmailSubmission/set, contacts for pinned keys,
    send recorder.
 5. FTS5 search, background body indexer, text filters, SearchSnippet/get.
 6. EventSource push, Dockerfile, compose, README, Forgejo Actions, the
    desktop tray build.
 
-## 13. Open questions for review
+## 13. Review decisions
 
-See the end of [`risks.md`](risks.md).
+Phase 0 review answers (2026-12-14) are recorded at the end of
+[`risks.md`](risks.md) and folded into the sections above.
