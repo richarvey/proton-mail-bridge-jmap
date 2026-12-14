@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: docker
+    container:
+      image: rust:1.100-trixie
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - name: Toolchain
+        run: |
+          set -euo pipefail
+          rustup component add rustfmt clippy
+      - name: Format
+        run: |
+          set -euo pipefail
+          cargo fmt --all --check
+      - name: Clippy
+        run: |
+          set -euo pipefail
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: No Go in the dependency graph
+        run: |
+          set -euo pipefail
+          # `cargo tree -i` exits 0 with "nothing to print" when absent, so test the output.
+          if [ -n "$(cargo tree --locked -e normal,build -i gopenpgp-sys 2>/dev/null)" ]; then
+            echo "gopenpgp-sys (Go) is in the build graph; proton-crypto must use default-features = false" >&2
+            exit 1
+          fi
+      - name: Unit tests
+        run: |
+          set -euo pipefail
+          cargo test --workspace --locked
+
+  # Integration tests against go-proton-api's fake server need Docker on the
+  # runner. Enable by setting the repository variable PMBJ_INTEGRATION=true.
+  integration:
+    if: vars.PMBJ_INTEGRATION == 'true'
+    runs-on: docker
+    container:
+      image: rust:1.100-trixie
+      options: -v /var/run/docker.sock:/var/run/docker.sock
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - name: Start fake Proton server
+        run: |
+          set -euo pipefail
+          apt-get update && apt-get install -y --no-install-recommends docker.io docker-compose
+          docker build -t fake-proton:local tests/fake-proton
+          docker run -d --name fake-proton --network host fake-proton:local
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8081/health && break; sleep 1; done
+      - name: Integration tests
+        env:
+          PMBJ_FAKE_PROTON_API: http://127.0.0.1:8080
+          PMBJ_FAKE_PROTON_CONTROL: http://127.0.0.1:8081
+        run: |
+          set -euo pipefail
+          cargo test --workspace --locked
+      - name: Stop fake server
+        if: always()
+        run: docker rm -f fake-proton || true

@@ -1,0 +1,6 @@
+target
+.git
+tests
+docs
+*.db
+*.key
