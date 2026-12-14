@@ -18,6 +18,7 @@ pmbj-store = { path = "crates/store" }
 pmbj-engine = { path = "crates/engine" }
 pmbj-jmap = { path = "crates/jmap" }
 pmbj-web = { path = "crates/web" }
+pmbj-server = { path = "crates/server" }
 
 # Proton crypto: pure-Rust backend only. default-features MUST stay false (gopgp builds Go).
 proton-crypto = { version = "=0.14.1", default-features = false, features = ["rustpgp"] }
@@ -50,9 +51,13 @@ hex = "0.4"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
 mail-parser = "1.0"
 mail-builder = "2.0"
-rust-embed = "8.14"
 axum-server = { version = "0.9", default-features = false, features = ["tls-rustls-no-provider"] }
 rpassword = "7.5"
+dirs = "7"
+tray-icon = { version = "0.28", default-features = false }
+tao = "0.38"
+keyring = "4.2"
+open = "5.4"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

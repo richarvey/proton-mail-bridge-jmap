@@ -5,8 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{Context, Result, bail};
-use pmbj_engine::{Engine, EngineConfig};
-use pmbj_proton::ProtonConfig;
+use pmbj_engine::Engine;
 use pmbj_store::{MasterKey, Store};
 
 use crate::Cli;
@@ -21,14 +20,10 @@ pub fn init_logging(filter: &str) {
 }
 
 pub fn data_dir(cli: &Cli) -> Result<PathBuf> {
-    if let Some(d) = &cli.data_dir {
-        return Ok(d.clone());
+    match &cli.data_dir {
+        Some(d) => Ok(d.clone()),
+        None => pmbj_server::default_data_dir(),
     }
-    let base = std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
-        .context("cannot find a data directory; pass --data-dir")?;
-    Ok(base.join(pmbj_common::APP_NAME))
 }
 
 fn ensure_dir(dir: &Path) -> Result<()> {
@@ -100,21 +95,7 @@ pub fn open_store(cli: &Cli) -> Result<(PathBuf, Arc<Store>)> {
 }
 
 pub fn engine(cli: &Cli, store: Arc<Store>) -> Arc<Engine> {
-    let proton = ProtonConfig {
-        base_url: cli.proton_api_url.clone(),
-        app_version: cli
-            .app_version
-            .clone()
-            .unwrap_or_else(pmbj_common::default_app_version),
-        ..ProtonConfig::default()
-    };
-    Engine::new(
-        store,
-        EngineConfig {
-            proton,
-            ..EngineConfig::default()
-        },
-    )
+    pmbj_server::engine(store, &cli.proton_api_url, cli.app_version.clone())
 }
 
 pub fn init(cli: &Cli) -> Result<()> {

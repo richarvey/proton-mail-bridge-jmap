@@ -1,0 +1,26 @@
+[package]
+name = "pmbj-server"
+description = "Builds and runs the JMAP + admin server (shared by the CLI and the desktop app)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+pmbj-common.workspace = true
+pmbj-engine.workspace = true
+pmbj-jmap.workspace = true
+pmbj-proton.workspace = true
+pmbj-store.workspace = true
+pmbj-web.workspace = true
+axum.workspace = true
+axum-server.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+anyhow.workspace = true
+rcgen.workspace = true
+dirs.workspace = true
+
+[lints]
+workspace = true

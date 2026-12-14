@@ -4,7 +4,8 @@
 use anyhow::{Context, Result, bail};
 use chrono::{DateTime, Utc};
 
-use crate::{CertCmd, Cli, Command, TokenCmd, login_cmd, serve, setup, tls};
+use crate::{CertCmd, Cli, Command, TokenCmd, login_cmd, serve, setup};
+use pmbj_server::tls;
 
 fn when(t: Option<i64>) -> String {
     t.and_then(|t| DateTime::<Utc>::from_timestamp(t, 0))

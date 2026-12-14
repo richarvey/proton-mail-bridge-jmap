@@ -10,7 +10,6 @@ mod commands;
 mod login_cmd;
 mod serve;
 mod setup;
-mod tls;
 
 #[derive(Parser, Debug)]
 #[command(name = pmbj_common::APP_NAME, version, about = "Unofficial JMAP server for Proton Mail.", long_about = None)]
