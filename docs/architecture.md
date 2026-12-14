@@ -1,6 +1,6 @@
 # proton-mail-bridge-jmap — architecture
 
-Status: **Phase 0 reviewed 2026-12-14.** Nothing here is built yet.
+Status: **v1 built (Phases 1–6), 2026-12-14.** Section 14 lists where the build differs from the plan.
 
 An unofficial, self-hosted service that logs in to one or more Proton Mail
 accounts and serves them over JMAP (RFC 8620 core, RFC 8621 mail) so that
@@ -53,18 +53,17 @@ go-proton-api and keeps `jmap` free of Proton knowledge.
 ```
 Cargo.toml                    workspace, [workspace.package], pinned deps
 crates/
-  common/        APP_NAME, APP_VERSION, appversion header, error types, secrecy helpers
-  proton-client/ Proton REST client: auth (SRP, 2FA, refresh), user/addresses/salts,
-                 labels, messages, attachments, events, drafts, keys lookup, send
-  proton-crypt/  thin wrapper over proton-crypto-account (rustpgp): key unlock,
-                 decrypt message/attachment, build send packages
-  store/         SQLite schema + migrations, id mapping, state counters, change log,
-                 body cache, FTS5 search, token hashes, secrets
-  engine/        account manager, initial sync, event loop, write-through, send pipeline
-  jmap/          session, envelope, dispatch, back-references, errors, methods, push
-  web/           admin UI (embedded static assets), CSRF, session login
-  bin/           the `proton-mail-bridge-jmap` binary: clap CLI + server wiring
-  desktop/       optional (feature `gui`): tray icon that opens the admin UI
+  common/        APP_NAME, APP_VERSION, x-pm-appversion, user agent
+  proton/        Proton REST client (auth, read, write, send) + crypto (key unlock,
+                 decrypt, send packages, contact-card verification)
+  store/         SQLCipher schema + migrations, sealed secrets, tokens, change log,
+                 mailboxes/emails/threads, body cache, FTS5 search, submissions
+  engine/        account manager, login, sync, event loop, write-through, drafts,
+                 import, send preferences and send pipeline
+  jmap/          session, envelope, dispatch, back-references, methods, push
+  web/           admin UI (server-rendered HTML, no JS)
+  bin/           the `proton-mail-bridge-jmap` binary: clap CLI, TLS, serve
+  testkit/       test helpers for the fake Proton server (dev only)
 tests/fake-proton/   Go main wrapping go-proton-api's fake server (Docker, tests only)
 ```
 
@@ -390,3 +389,38 @@ Behaviour follows Bridge; code comes from MIT sources only (research 03 §A):
 
 Phase 0 review answers (2026-12-14) are recorded at the end of
 [`risks.md`](risks.md) and folded into the sections above.
+
+## 14. Changes from the plan (as built)
+
+- **Crates:** `proton-crypt` was folded into `proton` (`crypto.rs`,
+  `crypto_send.rs`). proton-crypto exposes its pure-Rust provider only as
+  `impl PGPProviderSync`, so all crypto sits behind our object-safe
+  `MailCrypto`/`SendCrypto` traits. A `testkit` crate holds fake-server helpers.
+- **TLS provider:** aws-lc-rs instead of ring (rustls 0.23.48 deprecated its
+  ring provider for lacking post-quantum key exchange). Outgoing and incoming
+  TLS prefer X25519MLKEM768; verified with `openssl s_client`. ADR 0004 amended.
+- **Threads without `ConversationID`:** each message is its own thread. JMAP's
+  `threadId` is immutable and the fake server's metadata has no
+  In-Reply-To/References, so linking later is not allowed. The real API's
+  `ConversationID` is used when present.
+- **Send preferences:** Bridge's decision table is implemented directly
+  (`engine/src/send_prefs.rs`) rather than through proton-crypto-account's
+  `EncryptionPreferences`, whose key model expects the newer
+  `/core/v4/keys/all` response that go-proton-api does not document. Contact
+  cards are verified with proton-crypto-account's card API; a card that fails
+  verification blocks the send.
+- **`using` capabilities:** unknown `urn:ietf:params:jmap:*` capabilities are
+  ignored instead of rejected, because real clients (Stalwart's jmap-client)
+  list every capability they know. Non-IETF unknown capabilities are rejected.
+- **Mailbox/set:** a new top-level mailbox is a Proton label unless the client
+  sends the private property `isFolder: true` or a `parentId`.
+- **Drafts and sending:** a JMAP create or import into Drafts becomes a real
+  Proton draft (body encrypted to the address key, attachments uploaded). Any
+  other import uses Proton's import with go-proton-api's whole-message PGP/MIME
+  wrapping. `EmailSubmission/set` sends the Proton draft; a client's later copy
+  into Sent resolves to Proton's own sent copy via the send recorder.
+- **Fake server:** the Docker build patches go-proton-api's server to use a
+  10-byte SRP salt (the real API's size, enforced by proton-srp) and the
+  harness serialises key generation. See `tests/fake-proton/README.md`.
+- **Desktop tray build:** not built in v1; the admin UI provides the GUI
+  functions on every platform.

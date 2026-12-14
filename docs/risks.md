@@ -9,10 +9,10 @@ Phase 0 · 2026-12-14
 | R1 | **Proton rejects our honest `x-pm-appversion`** (5003, or 5001 if malformed). Proton clients use `<os>-<app>@<semver>` with app names Proton knows; nothing in the sources shows whether unknown names are accepted. | Medium / **project-blocking** | First real-account check in Phase 1, with your credentials via env vars: one `POST /auth/v4/info` call. If rejected: stop and report, no workaround (brief). |
 | R2 | Proton changes or tightens API access for third-party clients, or rate-limits sync. | Medium / high | Conservative concurrency (4), honour `Retry-After`, metadata-only initial sync, bodies on demand. |
 | R3 | proton-crypto-rs is "not vetted for use outside Proton", takes no contributions, and the crates.io release lags git by one minor. | Medium / medium | Pin exact versions; our own round-trip tests for unlock, decrypt and package building; deliberate upgrades. |
-| R4 | SQLCipher with vendored OpenSSL doesn't build statically for musl on one of x86_64/aarch64. | Low–medium / medium | Phase 1 spike before anything depends on it. Agreed fallback in ADR 0002: encrypted fields, plaintext FTS index. |
+| R4 | SQLCipher with vendored OpenSSL doesn't build statically for musl. | Retired | Spike passed on aarch64 musl (SQLCipher 4.21, FTS5, encrypted file header); Docker release build is static. x86_64 to be confirmed in CI. |
 | R5 | **Send correctness for external recipients.** The fake server ignores non-internal packages and validates nothing, so Clear, ClearMIME, PGP/MIME and PGP/Inline sends are not end-to-end tested. Clear-scheme signing appears to be done server-side: Bridge sends `Signature=1` but never computes a detached signature itself. That is an inference; neither repo says so. | Medium / high (a wrong scheme could send plaintext that should be encrypted) | Build packages exactly as go-proton-api does. Unit tests decrypt our own packages with test keys. Use proton-crypto-account's preference logic. One supervised real send per scheme to your own addresses, after asking. |
 | R6 | Contact pinned keys and per-contact settings live in signed vCards; parsing and verifying them is extra work. Skipping it could send in clear to a contact you set to "encrypt". | Medium / high | Phase 4 includes the contact lookup. Until then, refuse to send to external recipients if contacts can't be read. |
-| R7 | `ConversationID` is missing from go-proton-api's types and the fake server, so thread behaviour is only tested with the fallback. | High / low | `Option<String>`; mock-server tests with recorded real-shaped JSON; manual check against a real account. |
+| R7 | `ConversationID` is missing from go-proton-api's types and the fake server, so thread behaviour is only tested with the fallback (one message per thread). | High / low | `Option<String>`; mock-server tests with recorded real-shaped JSON; manual check against a real account. |
 | R8 | `$answered` can't be set through the API, and custom keywords have no Proton equivalent. | Certain / low | Local keyword overlay (decision 4). |
 | R9 | Holding decrypted mail breaks Proton's E2EE model. A stolen token or host gives access to everything. | Inherent / high | Loopback default, built-in TLS, hashed and expiring tokens, encrypted database, README warning. |
 | R10 | Human verification or CAPTCHA at login blocks set-up on new IPs and servers. | Medium / medium | Print the official verify link, stop, retry once after the operator verifies (decision 2). |
@@ -77,3 +77,17 @@ Phase 0 · 2026-12-14
 5. **`Mailbox/set`:** in v1, Phase 3.
 6. **Encryption-at-rest fallback:** plain SQLite with encrypted fields; the FTS
    index stays plaintext, documented.
+
+## Status after the build (2026-12-14)
+
+- **R1 is still open and still the top risk.** No real-account call has been
+  made. It needs your credentials via environment variables for one
+  `POST /auth/v4/info` with our honest app version.
+- **R5:** package construction is verified by a crypto round trip between two
+  fake accounts and by real delivery of Internal-scheme sends. External
+  schemes (PGP/MIME, PGP/Inline, Clear, ClearMIME) are built as go-proton-api
+  builds them, but the fake server accepts them without checking, so they
+  have not been verified end to end. Needs one supervised real send per
+  scheme, to your own addresses, after asking.
+- **New, R15:** with `FAST_KEYS=1` every fake user shares one precomputed key,
+  so tests cannot prove that a message is unreadable to the wrong recipient.
