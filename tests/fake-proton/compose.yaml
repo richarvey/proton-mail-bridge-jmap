@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Test-only fake Proton API for integration tests.
+#   docker compose -f tests/fake-proton/compose.yaml up -d --build
+services:
+  fake-proton:
+    build: .
+    image: fake-proton:local
+    environment:
+      FAST_KEYS: "1"
+      PUBLIC_API_URL: "http://127.0.0.1:18080"
+      # RATE_LIMIT: "50/1"   # N requests per SECONDS window -> 429 + Retry-After
+      # GO_PROTON_API_SERVER_LOGGER_ENABLED: "1"   # gin request log on stdout
+    ports:
+      - "127.0.0.1:18080:8080"
+      - "127.0.0.1:18081:8081"
