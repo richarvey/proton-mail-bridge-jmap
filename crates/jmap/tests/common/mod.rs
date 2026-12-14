@@ -26,6 +26,15 @@ pub struct Harness {
 }
 
 pub async fn harness(fake: FakeProton, prefix: &str, messages: usize) -> Harness {
+    harness_with(fake, prefix, messages, false).await
+}
+
+pub async fn harness_with(
+    fake: FakeProton,
+    prefix: &str,
+    messages: usize,
+    index_bodies: bool,
+) -> Harness {
     let user = fake.create_user(prefix).await;
     for i in 0..messages {
         let raw = sample_message(
@@ -47,7 +56,8 @@ pub async fn harness(fake: FakeProton, prefix: &str, messages: usize) -> Harness
             },
             poll_interval: Duration::from_millis(300),
             sync_page_size: 50,
-            index_bodies: false,
+            index_bodies,
+            index_delay: Duration::from_millis(200),
         },
     );
     let (_s, step) = LoginSession::start(

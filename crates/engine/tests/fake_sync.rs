@@ -26,6 +26,7 @@ fn engine(fake: &FakeProton) -> Arc<Engine> {
             poll_interval: Duration::from_millis(300),
             sync_page_size: 2,
             index_bodies: false,
+            index_delay: Duration::from_millis(200),
         },
     )
 }

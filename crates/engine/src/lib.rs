@@ -51,6 +51,8 @@ pub struct EngineConfig {
     pub sync_page_size: usize,
     /// Fetch and index bodies in the background so search covers old mail.
     pub index_bodies: bool,
+    /// Delay before background indexing starts, and between idle passes.
+    pub index_delay: Duration,
 }
 
 impl Default for EngineConfig {
@@ -60,6 +62,7 @@ impl Default for EngineConfig {
             poll_interval: Duration::from_secs(20),
             sync_page_size: 128,
             index_bodies: true,
+            index_delay: Duration::from_secs(30),
         }
     }
 }

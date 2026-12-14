@@ -76,7 +76,7 @@ pub fn extract_text(raw: &[u8]) -> (String, String) {
 /// Slowly fetches bodies of not-yet-indexed messages so search covers old mail.
 /// Runs at low priority: one message at a time with a pause between each.
 pub async fn index_loop(engine: Arc<Engine>, acc: Arc<Account>) {
-    tokio::time::sleep(Duration::from_secs(30)).await;
+    tokio::time::sleep(engine.config().index_delay).await;
     loop {
         let synced = engine
             .store()
@@ -92,7 +92,7 @@ pub async fn index_loop(engine: Arc<Engine>, acc: Arc<Account>) {
             Vec::new()
         };
         if batch.is_empty() {
-            tokio::time::sleep(Duration::from_secs(300)).await;
+            tokio::time::sleep(engine.config().index_delay * 10).await;
             continue;
         }
         for (_, proton_id) in batch {
@@ -107,7 +107,7 @@ pub async fn index_loop(engine: Arc<Engine>, acc: Arc<Account>) {
                     .store()
                     .index_email_body(row.rowid, &row.subject, "", " ");
             }
-            tokio::time::sleep(Duration::from_millis(1500)).await;
+            tokio::time::sleep(engine.config().index_delay / 20).await;
         }
     }
 }
