@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/Masterminds/semver/v3"
@@ -17,6 +18,9 @@ import (
 )
 
 type control struct {
+	// keyMu serialises key generation: FastGenerateKey locks one shared
+	// precomputed key in place, which corrupts it under concurrent calls.
+	keyMu     sync.Mutex
 	srv       *server.Server
 	publicURL string
 	imp       *importer
@@ -88,7 +92,9 @@ func (c *control) createUser(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, badRequest("username and password are required"))
 		return
 	}
+	c.keyMu.Lock()
 	userID, addrID, err := c.srv.CreateUser(req.Username, []byte(req.Password))
+	c.keyMu.Unlock()
 	if err != nil {
 		writeErr(w, httpError{http.StatusUnprocessableEntity, err})
 		return
@@ -114,7 +120,9 @@ func (c *control) createAddress(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, badRequest("user_id, email and password are required"))
 		return
 	}
+	c.keyMu.Lock()
 	addrID, err := c.srv.CreateAddress(req.UserID, req.Email, []byte(req.Password), true)
+	c.keyMu.Unlock()
 	if err != nil {
 		writeErr(w, httpError{http.StatusUnprocessableEntity, err})
 		return

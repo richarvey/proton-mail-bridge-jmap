@@ -1,0 +1,19 @@
+[package]
+name = "pmbj-testkit"
+description = "Test helpers: control client for the fake Proton server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+base64.workspace = true
+rand.workspace = true
+rustls.workspace = true
+
+[lints]
+workspace = true

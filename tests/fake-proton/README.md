@@ -154,3 +154,11 @@ All bodies are JSON, and unknown fields are rejected. Errors return
 - `FAST_KEYS=1` gives every key the same RSA-1024 key material. That is fine
   for functional tests but meaningless for any crypto assertions about key
   uniqueness.
+
+## Patches
+
+The Docker build applies one patch to go-proton-api's server (see `Dockerfile`):
+the fake server uses a single 16-byte salt for both SRP and the key passphrase,
+but the real API's SRP salt is 10 bytes and Proton's Rust SRP implementation
+(`proton-srp`, `srp/client.rs:326-329`) rejects any other size. The patch uses
+the first 10 bytes for SRP only (as `salt[:10:10]`, so go-srp appending its suffix cannot overwrite the key salt in place); key salts stay 16 bytes.
