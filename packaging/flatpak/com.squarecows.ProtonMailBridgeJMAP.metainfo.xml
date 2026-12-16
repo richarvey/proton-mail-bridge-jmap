@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<component type="desktop-application">
+  <id>com.squarecows.ProtonMailBridgeJMAP</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+  <name>Proton Mail Bridge JMAP (unofficial)</name>
+  <summary>Use your Proton Mail account from JMAP mail clients</summary>
+  <developer id="com.squarecows">
+    <name>SquareCows Ltd</name>
+  </developer>
+  <description>
+    <p>
+      An unofficial, self-hosted bridge that serves your Proton Mail account
+      over JMAP, the modern open mail protocol, so JMAP clients such as aerc
+      can read, search, file and send your mail. It is not made, endorsed or
+      supported by Proton AG.
+    </p>
+    <p>
+      Mail is decrypted on your own computer and kept in an encrypted local
+      database. The bridge listens on 127.0.0.1 only. Each Proton account you
+      add gets its own JMAP access token for your mail client.
+    </p>
+    <p>
+      It lives in the tray: the menu shows whether accounts are in sync,
+      opens the dashboard in your browser to add a Proton account, and shows
+      the JMAP address to give your mail client. Run it with arguments to use
+      the command line instead, for example:
+      flatpak run com.squarecows.ProtonMailBridgeJMAP token list
+    </p>
+  </description>
+  <launchable type="desktop-id">com.squarecows.ProtonMailBridgeJMAP.desktop</launchable>
+  <url type="homepage">https://github.com/richarvey/proton-mail-bridge-jmap</url>
+  <url type="bugtracker">https://github.com/richarvey/proton-mail-bridge-jmap/issues</url>
+  <categories>
+    <category>Network</category>
+    <category>Email</category>
+  </categories>
+  <content_rating type="oars-1.1" />
+  <branding>
+    <color type="primary" scheme_preference="light">#d8cfff</color>
+    <color type="primary" scheme_preference="dark">#3b2a8a</color>
+  </branding>
+  <releases>
+    <release version="0.1.0" date="2026-12-16" type="development" />
+  </releases>
+</component>

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Proton Mail Bridge JMAP (unofficial)
+Comment=Serves your Proton Mail to JMAP mail clients; lives in the tray
+Exec=proton-mail-bridge-jmap-launch
+Icon=com.squarecows.ProtonMailBridgeJMAP
+Terminal=false
+Categories=Network;Email;
+Keywords=Proton;JMAP;mail;bridge;

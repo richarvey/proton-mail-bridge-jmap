@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The tray app and the CLI as one Flatpak, built by packaging/flatpak/build.sh.
+#
+# The build has network access (for the crates and the pinned Rust
+# toolchain), so this makes a bundle to install directly; Flathub would want
+# everything vendored. It keeps cargo's and rustup's state in
+# /cache/flatpak-cargo, the script's cache, so a rebuild only compiles what
+# changed.
+app-id: com.squarecows.ProtonMailBridgeJMAP
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+# No arguments: the tray app. Any arguments: the CLI (launch.sh).
+command: proton-mail-bridge-jmap-launch
+finish-args:
+  # Proton's API, and the JMAP (8443) and dashboard (8444) ports. Flatpak
+  # has no per-port permission: with the network shared the app's sockets are
+  # the host's, so a mail client on this machine reaches 127.0.0.1:8443.
+  - --share=network
+  # The tray icon (StatusNotifierItem over D-Bus; no display socket needed):
+  # the desktop's watcher, and the org.kde.StatusNotifierItem-<pid>-<n> name
+  # ksni registers under.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --own-name=org.kde.*
+  # The database key goes to the desktop's keyring (the Secret Service).
+  - --talk-name=org.freedesktop.secrets
+modules:
+  - name: proton-mail-bridge-jmap
+    buildsystem: simple
+    build-options:
+      build-args:
+        - --share=network
+        - --filesystem=/cache/flatpak-cargo
+      env:
+        RUSTUP_HOME: /cache/flatpak-cargo/rustup
+        CARGO_HOME: /cache/flatpak-cargo/cargo
+        CARGO_TARGET_DIR: /cache/flatpak-cargo/target
+      append-path: /cache/flatpak-cargo/cargo/bin
+    build-commands:
+      - packaging/flatpak/install-rust.sh
+      - cargo build --release --locked -p proton-mail-bridge-jmap-desktop -p proton-mail-bridge-jmap --features proton-mail-bridge-jmap/keychain
+      - install -Dm755 -t /app/bin "$CARGO_TARGET_DIR/release/proton-mail-bridge-jmap-desktop" "$CARGO_TARGET_DIR/release/proton-mail-bridge-jmap"
+      - install -Dm755 packaging/flatpak/launch.sh /app/bin/proton-mail-bridge-jmap-launch
+      - install -Dm644 -t /app/share/applications packaging/flatpak/com.squarecows.ProtonMailBridgeJMAP.desktop
+      - install -Dm644 -t /app/share/icons/hicolor/scalable/apps packaging/flatpak/com.squarecows.ProtonMailBridgeJMAP.svg
+      - install -Dm644 -t /app/share/metainfo packaging/flatpak/com.squarecows.ProtonMailBridgeJMAP.metainfo.xml
+      - install -Dm644 -t /app/share/licenses/com.squarecows.ProtonMailBridgeJMAP LICENSE NOTICE
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .git
+          - target
+          - dist
