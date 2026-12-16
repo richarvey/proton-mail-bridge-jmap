@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later
+
+  The SignPath artifact configuration for the Windows release. It lives in
+  SignPath, not here: paste this into the project's artifact configuration
+  (and keep the two in step). The release workflow uploads the two exes with
+  actions/upload-artifact, which zips them, so the root is a zip-file.
+
+  SignPath Foundation's terms require the product name and version to be
+  enforced from each file's metadata. crates/*/build.rs embeds them
+  (ProductName "Proton Mail Bridge JMAP", ProductVersion = the Cargo
+  version); the workflow passes that version as the "version" parameter.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file-set product-name="Proton Mail Bridge JMAP" product-version="${version}">
+      <include path="proton-mail-bridge-jmap-desktop.exe" />
+      <include path="proton-mail-bridge-jmap.exe" />
+      <for-each>
+        <authenticode-sign />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>

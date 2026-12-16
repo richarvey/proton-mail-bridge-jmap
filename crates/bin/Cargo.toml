@@ -37,5 +37,8 @@ pmbj-keychain = { workspace = true, optional = true }
 # server build (Docker), on for the desktop packages (macOS, Windows, Flatpak).
 keychain = ["dep:pmbj-keychain"]
 
+[build-dependencies]
+winresource.workspace = true
+
 [lints]
 workspace = true
