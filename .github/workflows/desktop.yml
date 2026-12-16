@@ -15,12 +15,20 @@ jobs:
         os: [macos-latest, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # rustup is preinstalled; rust-toolchain.toml pins 1.100.1.
       - name: Perl for vendored OpenSSL (Windows)
         if: runner.os == 'Windows'
         shell: bash
-        run: choco install strawberryperl -y
+        # Git Bash puts its own cut-down MSYS perl first on PATH; OpenSSL's
+        # Configure needs modules it lacks, so point openssl-src at
+        # Strawberry Perl explicitly (it reads OPENSSL_SRC_PERL).
+        run: |
+          set -euo pipefail
+          perl_exe='C:/Strawberry/perl/bin/perl.exe'
+          if [ ! -f "$perl_exe" ]; then choco install strawberryperl -y; fi
+          "$perl_exe" -MLocale::Maketext::Simple -e 'print "Strawberry Perl OK\n"'
+          echo "OPENSSL_SRC_PERL=$perl_exe" >> "$GITHUB_ENV"
       - name: Build
         shell: bash
         run: |
@@ -34,7 +42,7 @@ jobs:
           set -euo pipefail
           sh packaging/macos/make-app.sh
           cd target/release && zip -qr "proton-mail-bridge-jmap-desktop-macos.zip" "Proton Mail Bridge JMAP.app"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ runner.os }}
           path: |
