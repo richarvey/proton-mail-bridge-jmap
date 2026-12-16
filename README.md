@@ -108,7 +108,18 @@ target/release/proton-mail-bridge-jmap-desktop
 - Logs go to `desktop.log` in the data directory.
 - Start at login: macOS System Settings → General → Login Items; Windows
   `shell:startup`; Linux copy `packaging/linux/*.desktop` to `~/.config/autostart/`.
-- macOS bundle: `sh packaging/macos/make-app.sh` after the release build.
+- The CLI works alongside it on the same data: the desktop packages build it
+  with the `keychain` feature, so it reads the key the tray app keeps in the
+  keychain.
+
+Packages (see `docs/releasing.md`): a universal, notarised macOS DMG (also as
+a Homebrew cask in `richarvey/homebrew-tap`, which puts the CLI on PATH), a
+Windows zip (signed through SignPath Foundation once the project is
+accepted), a Linux tarball and a Flatpak, whose command is the tray app with
+no arguments and the CLI with any:
+`flatpak run com.squarecows.ProtonMailBridgeJMAP token list`. Build the macOS
+app yourself with `packaging/macos/package.sh`, and the Flatpak with
+`packaging/flatpak/build.sh`.
 
 ## The admin web UI (the GUI)
 

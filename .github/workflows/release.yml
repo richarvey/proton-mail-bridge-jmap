@@ -1,24 +1,113 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Desktop builds on hosted macOS/Windows/Linux runners (used by the GitHub
-# mirror; the Forgejo instance has Linux runners only).
-name: desktop
+#
+# Desktop release builds on GitHub-hosted runners (the Forgejo instance has
+# Linux runners only, and SignPath signs only builds from GitHub-hosted ones):
+#
+#   macOS    universal DMG, Developer ID signed and notarised once the
+#            MACOS_* secrets exist (packaging/macos/package.sh)
+#   Windows  zip of the tray app and the CLI, Authenticode-signed by SignPath
+#            once the SIGNPATH_* variables and secret exist
+#   Linux    tarball of both binaries, and a Flatpak bundle
+#
+# A v* tag also makes a draft GitHub release with every file and its
+# .sha256, to check and publish by hand. See docs/releasing.md.
+name: release
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+  macos:
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
-      # rustup is preinstalled; rust-toolchain.toml pins 1.100.1.
-      - name: Perl for vendored OpenSSL (Windows)
-        if: runner.os == 'Windows'
+
+      - name: Signing keychain
+        # Skipped until the secrets exist; the app is then ad-hoc signed.
+        # MACOS_CERTIFICATE is a base64 Developer ID Application .p12 and
+        # MACOS_NOTARY_API_KEY a base64 App Store Connect API key (.p8).
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_NOTARY_API_KEY: ${{ secrets.MACOS_NOTARY_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$MACOS_CERTIFICATE" ]; then
+            echo "::warning::No MACOS_CERTIFICATE secret: the app will be ad-hoc signed and not notarised."
+            exit 0
+          fi
+          keychain="$RUNNER_TEMP/pmbj-signing.keychain-db"
+          password="$(uuidgen)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "MACOS_SIGNING_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/signing.p12"
+          security import "$RUNNER_TEMP/signing.p12" -k "$keychain" \
+            -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/signing.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$password" "$keychain" >/dev/null
+          # shellcheck disable=SC2046
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          # By SHA-1, not name: codesign refuses a name that two identities
+          # share, as an old certificate and its renewal do.
+          identity="$(security find-identity -v -p codesigning "$keychain" \
+            | awk '/"Developer ID Application: /{print $2; exit}')"
+          if [ -z "$identity" ]; then
+            echo "::error::MACOS_CERTIFICATE holds no Developer ID Application identity."
+            exit 1
+          fi
+          echo "MACOS_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+          certificate="$(security find-certificate -a -Z -p "$keychain" \
+            | awk -v h="$identity" '/^SHA-1 hash:/{keep=($3==h)} keep')"
+          expiry="$(printf '%s\n' "$certificate" | openssl x509 -noout -enddate | cut -d= -f2)"
+          echo "Signing with $identity, valid until $expiry"
+          if ! printf '%s\n' "$certificate" | openssl x509 -noout -checkend $((30 * 86400)) >/dev/null; then
+            echo "::warning::The Developer ID certificate expires $expiry: renew it and replace MACOS_CERTIFICATE and MACOS_CERTIFICATE_PASSWORD."
+          fi
+          if [ -n "$MACOS_NOTARY_API_KEY" ]; then
+            echo "$MACOS_NOTARY_API_KEY" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+            echo "MACOS_NOTARY_KEY=$RUNNER_TEMP/notary.p8" >> "$GITHUB_ENV"
+          fi
+
+      - name: Test
+        run: cargo test --locked -p proton-mail-bridge-jmap-desktop -p pmbj-keychain
+
+      - name: Package
+        env:
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER: ${{ secrets.MACOS_NOTARY_ISSUER }}
+        run: packaging/macos/package.sh
+
+      - name: Remove the signing keychain
+        if: always()
+        run: |
+          if [ -n "${MACOS_SIGNING_KEYCHAIN:-}" ]; then
+            security delete-keychain "$MACOS_SIGNING_KEYCHAIN" || true
+          fi
+          rm -f "$RUNNER_TEMP/notary.p8"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: dist/macos/*
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      # SignPath reads the job's details and downloads the unsigned artifact.
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Perl for vendored OpenSSL
         shell: bash
         # Git Bash puts its own cut-down MSYS perl first on PATH; OpenSSL's
         # Configure needs modules it lacks, so point openssl-src at
@@ -29,24 +118,136 @@ jobs:
           if [ ! -f "$perl_exe" ]; then choco install strawberryperl -y; fi
           "$perl_exe" -MLocale::Maketext::Simple -e 'print "Strawberry Perl OK\n"'
           echo "OPENSSL_SRC_PERL=$perl_exe" >> "$GITHUB_ENV"
+
       - name: Build
+        id: build
         shell: bash
         run: |
           set -euo pipefail
           cargo build --release --locked -p proton-mail-bridge-jmap-desktop
-          cargo test --locked -p proton-mail-bridge-jmap-desktop
-      - name: Package (macOS)
-        if: runner.os == 'macOS'
+          cargo build --release --locked -p proton-mail-bridge-jmap --features keychain
+          cargo test --locked -p proton-mail-bridge-jmap-desktop -p pmbj-keychain
+          mkdir -p dist/windows/unsigned
+          cp target/release/proton-mail-bridge-jmap-desktop.exe target/release/proton-mail-bridge-jmap.exe dist/windows/unsigned/
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the unsigned exes
+        id: unsigned
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-unsigned
+          path: dist/windows/unsigned/
+          if-no-files-found: error
+
+      - name: Sign (SignPath)
+        # Skipped until SignPath has accepted the project and the variables
+        # and the API token secret are set. Each request waits for a person
+        # to approve it in SignPath, hence the long timeout.
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          parameters: |
+            version: "${{ steps.build.outputs.version }}"
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: dist/windows/signed
+
+      - name: Check the signatures
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          Get-ChildItem dist/windows/signed/*.exe | ForEach-Object {
+            $sig = Get-AuthenticodeSignature $_.FullName
+            "{0}: {1} ({2})" -f $_.Name, $sig.Status, $sig.SignerCertificate.Subject
+            if ($sig.Status -ne 'Valid') { exit 1 }
+          }
+
+      - name: Package
         shell: bash
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
         run: |
           set -euo pipefail
-          sh packaging/macos/make-app.sh
-          cd target/release && zip -qr "proton-mail-bridge-jmap-desktop-macos.zip" "Proton Mail Bridge JMAP.app"
+          if [ -d dist/windows/signed ]; then
+            exes=dist/windows/signed
+          else
+            echo "::warning::Not signed: SignPath is not set up, so SmartScreen will warn on first run."
+            exes=dist/windows/unsigned
+          fi
+          name="proton-mail-bridge-jmap-$VERSION-windows-x64"
+          mkdir -p "dist/windows/$name"
+          cp "$exes"/*.exe LICENSE NOTICE packaging/windows/README.md "dist/windows/$name/"
+          cd dist/windows
+          7z a -tzip -bso0 "$name.zip" "$name"
+          sha256sum "$name.zip" > "$name.zip.sha256"
+          mkdir -p out && mv "$name.zip" "$name.zip.sha256" out/
+
       - uses: actions/upload-artifact@v7
         with:
-          name: desktop-${{ runner.os }}
-          path: |
-            target/release/proton-mail-bridge-jmap-desktop
-            target/release/proton-mail-bridge-jmap-desktop.exe
-            target/release/proton-mail-bridge-jmap-desktop-macos.zip
-          if-no-files-found: ignore
+          name: windows
+          path: dist/windows/out/*
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: |
+          set -euo pipefail
+          cargo build --release --locked -p proton-mail-bridge-jmap-desktop
+          cargo build --release --locked -p proton-mail-bridge-jmap --features keychain
+          cargo test --locked -p proton-mail-bridge-jmap-desktop -p pmbj-keychain
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          name="proton-mail-bridge-jmap-$version-linux-amd64"
+          mkdir -p "dist/linux/$name"
+          cp target/release/proton-mail-bridge-jmap-desktop target/release/proton-mail-bridge-jmap \
+            LICENSE NOTICE packaging/linux/proton-mail-bridge-jmap-desktop.desktop "dist/linux/$name/"
+          tar -C dist/linux -czf "dist/linux/$name.tar.gz" "$name"
+          rm -rf "dist/linux/$name"
+          (cd dist/linux && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: dist/linux/*
+          if-no-files-found: error
+
+  flatpak:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and smoke-test
+        run: packaging/flatpak/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: flatpak
+          path: dist/linux/*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [macos, windows, linux, flatpak]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "{macos,windows,linux,flatpak}"
+          path: dist
+          merge-multiple: true
+      - name: Draft the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ls -l dist
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag \
+            --title "$GITHUB_REF_NAME" --generate-notes

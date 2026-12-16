@@ -65,6 +65,7 @@ crates/
   server/        builds and runs the server (engine, routes, TLS); shared by both binaries
   bin/           the `proton-mail-bridge-jmap` binary: clap CLI
   desktop/       the `proton-mail-bridge-jmap-desktop` tray app (macOS, Linux, Windows)
+  keychain/      the database key in the OS keychain (desktop app; CLI `keychain` feature)
   testkit/       test helpers for the fake Proton server (dev only)
 tests/fake-proton/   Go main wrapping go-proton-api's fake server (Docker, tests only)
 ```
@@ -83,6 +84,7 @@ roughly 300 lines, `cargo fmt` and `clippy -D warnings` clean, British English.
 |---|---|---|---|
 | `proton-mail-bridge-jmap` | default (no `gui`) | **fully static** (`x86_64/aarch64-unknown-linux-musl`) | Docker, servers, headless desktops |
 | `proton-mail-bridge-jmap-desktop` | `gui` | dynamic (needs X11/Wayland, D-Bus) | Linux/macOS/Windows desktops |
+| desktop packages | CLI with `keychain` | DMG (universal, notarised), Windows zip (SignPath), tarball, Flatpak | `docs/releasing.md`, ADR 0007 |
 
 **Correction to the brief:** "one statically linked binary" and "a GUI like
 Bridge's" cannot both hold for a native GUI. Every native toolkit reaches
@@ -427,3 +429,6 @@ Phase 0 review answers (2026-12-14) are recorded at the end of
 - **Desktop tray app:** `crates/desktop`, binary `proton-mail-bridge-jmap-desktop`
   (see ADR 0005 update). Serving moved into `crates/server` so the CLI and the
   desktop app share one code path.
+- **Desktop packages:** each holds the tray app and the CLI; the CLI reads the
+  tray app's keychain key (`crates/keychain`). Built by
+  `.github/workflows/release.yml`; see ADR 0007 and `docs/releasing.md`.
