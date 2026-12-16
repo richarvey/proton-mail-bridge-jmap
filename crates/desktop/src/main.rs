@@ -14,7 +14,6 @@ use pmbj_server::{ServeOptions, Server, TlsMode};
 use pmbj_store::Store;
 
 mod icon;
-mod keystore;
 mod tray;
 
 use tray::links::Links;
@@ -59,7 +58,7 @@ fn start(shared: Arc<Mutex<Shared>>) -> Result<Arc<Store>> {
         pmbj_common::APP_NAME,
         pmbj_common::APP_VERSION
     );
-    let (key, source) = keystore::master_key(&dir)?;
+    let (key, source) = pmbj_keychain::master_key(&dir)?;
     tracing::info!(?source, "database key loaded");
     let store = Arc::new(Store::open(&dir.join("data.db"), &key).context("opening the database")?);
     let opts = ServeOptions {

@@ -17,11 +17,11 @@ pmbj-common.workspace = true
 pmbj-server.workspace = true
 pmbj-store.workspace = true
 pmbj-web.workspace = true
+pmbj-keychain.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 anyhow.workspace = true
-keyring.workspace = true
 open.workspace = true
 
 # Linux: StatusNotifierItem over D-Bus (pure Rust, no GTK); menu events on a plain loop.

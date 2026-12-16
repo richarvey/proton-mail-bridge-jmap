@@ -55,6 +55,11 @@ pub fn master_key(cli: &Cli, dir: &Path) -> Result<MasterKey> {
     if f.exists() {
         return Ok(MasterKey::from_key_file(&f)?);
     }
+    // The desktop app keeps its key in the OS keychain.
+    #[cfg(feature = "keychain")]
+    if let Some(key) = pmbj_keychain::stored_key()? {
+        return Ok(key);
+    }
     bail!(
         "no master key: run `{} init`, or set PMBJ_KEY_FILE or PMBJ_PASSPHRASE",
         pmbj_common::APP_NAME

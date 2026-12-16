@@ -19,6 +19,7 @@ pmbj-engine = { path = "crates/engine" }
 pmbj-jmap = { path = "crates/jmap" }
 pmbj-web = { path = "crates/web" }
 pmbj-server = { path = "crates/server" }
+pmbj-keychain = { path = "crates/keychain" }
 
 # Proton crypto: pure-Rust backend only. default-features MUST stay false (gopgp builds Go).
 proton-crypto = { version = "=0.14.1", default-features = false, features = ["rustpgp"] }

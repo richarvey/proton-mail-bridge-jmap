@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! The master key for desktop use: kept in the OS keychain (macOS Keychain,
-//! Windows Credential Manager, Linux Secret Service), created on first run.
-//! Falls back to a 0600 key file in the data directory when no keychain is
-//! available, and honours PMBJ_KEY_FILE / PMBJ_PASSPHRASE when set.
+//! The database master key in the OS keychain (macOS Keychain, Windows
+//! Credential Manager, Linux Secret Service).
+//!
+//! The desktop app calls [`master_key`], which creates the key on first run
+//! and falls back to a 0600 key file in the data directory when no keychain
+//! is available; it honours PMBJ_KEY_FILE / PMBJ_PASSPHRASE when set. The CLI
+//! calls [`stored_key`], which only reads, so a shell command can open the
+//! database the desktop app made.
 
 use std::path::Path;
 
@@ -63,6 +67,33 @@ fn write_private(path: &Path, data: &[u8]) -> Result<()> {
     Ok(())
 }
 
+fn entry() -> keyring::Result<keyring::Entry> {
+    keyring::Entry::new(SERVICE, USER)
+}
+
+/// The key the desktop app keeps in the OS keychain, if there is one. Never
+/// creates a key. `Ok(None)` means no keychain entry (or no keychain at all,
+/// which is logged at debug level: a server has none).
+pub fn stored_key() -> Result<Option<MasterKey>> {
+    let entry = match entry() {
+        Ok(e) => e,
+        Err(e) => {
+            tracing::debug!(error = %e, "OS keychain unavailable");
+            return Ok(None);
+        }
+    };
+    match entry.get_password() {
+        Ok(hex) => Ok(Some(
+            from_hex(&hex).context("reading the key from the OS keychain")?,
+        )),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => {
+            tracing::debug!(error = %e, "OS keychain unavailable");
+            Ok(None)
+        }
+    }
+}
+
 /// Returns the master key, creating and storing one on first run.
 pub fn master_key(data_dir: &Path) -> Result<(MasterKey, Source)> {
     if let Ok(f) = std::env::var("PMBJ_KEY_FILE") {
@@ -81,7 +112,7 @@ pub fn master_key(data_dir: &Path) -> Result<(MasterKey, Source)> {
     if data_dir.join("master.key").exists() {
         return Ok((file_key(data_dir)?, Source::KeyFile));
     }
-    let entry = match keyring::Entry::new(SERVICE, USER) {
+    let entry = match entry() {
         Ok(e) => e,
         Err(e) => {
             tracing::warn!(error = %e, "OS keychain unavailable");

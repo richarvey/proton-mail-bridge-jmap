@@ -1,0 +1,18 @@
+[package]
+name = "pmbj-keychain"
+description = "The database master key in the OS keychain (macOS Keychain, Windows Credential Manager, Linux Secret Service)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+pmbj-common.workspace = true
+pmbj-store.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+keyring.workspace = true
+
+[lints]
+workspace = true

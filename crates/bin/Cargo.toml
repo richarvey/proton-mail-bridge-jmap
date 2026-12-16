@@ -29,6 +29,13 @@ secrecy.workspace = true
 rpassword.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
+pmbj-keychain = { workspace = true, optional = true }
+
+[features]
+# Read the database key from the OS keychain when there is no key file, so
+# the CLI can open a database the desktop app created. Off for the static
+# server build (Docker), on for the desktop packages (macOS, Windows, Flatpak).
+keychain = ["dep:pmbj-keychain"]
 
 [lints]
 workspace = true

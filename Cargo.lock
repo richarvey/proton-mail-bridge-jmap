@@ -4110,6 +4110,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "pmbj-keychain"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "keyring",
+ "pmbj-common",
+ "pmbj-store",
+ "tracing",
+]
+
+[[package]]
 name = "pmbj-proton"
 version = "0.1.0"
 dependencies = [
@@ -4380,6 +4391,7 @@ dependencies = [
  "pmbj-common",
  "pmbj-engine",
  "pmbj-jmap",
+ "pmbj-keychain",
  "pmbj-proton",
  "pmbj-server",
  "pmbj-store",
@@ -4397,9 +4409,9 @@ name = "proton-mail-bridge-jmap-desktop"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "keyring",
  "open",
  "pmbj-common",
+ "pmbj-keychain",
  "pmbj-server",
  "pmbj-store",
  "pmbj-web",
