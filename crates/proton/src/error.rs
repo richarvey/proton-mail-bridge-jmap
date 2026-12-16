@@ -8,6 +8,9 @@ use serde::Deserialize;
 pub mod code {
     pub const SUCCESS: i64 = 1000;
     pub const MULTI: i64 = 1001;
+    /// Not in go-proton-api. Observed 2026-12-16: the live API returns it for
+    /// an `x-pm-appversion` whose app ("section") name it doesn't know.
+    pub const APP_VERSION_SECTION_INVALID: i64 = 2064;
     pub const APP_VERSION_MISSING: i64 = 5001;
     pub const APP_VERSION_BAD: i64 = 5003;
     pub const PASSWORD_WRONG: i64 = 8002;

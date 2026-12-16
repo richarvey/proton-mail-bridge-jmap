@@ -322,7 +322,9 @@ pub(crate) fn to_error(status: StatusCode, body: &[u8]) -> Error {
                 });
             Error::HumanVerification(hv)
         }
-        code::APP_VERSION_MISSING | code::APP_VERSION_BAD => Error::AppVersionRejected(message),
+        code::APP_VERSION_MISSING | code::APP_VERSION_BAD | code::APP_VERSION_SECTION_INVALID => {
+            Error::AppVersionRejected(message)
+        }
         code::PASSWORD_WRONG => Error::WrongPassword,
         code::AUTH_REFRESH_TOKEN_INVALID => Error::SessionExpired,
         _ => Error::Api {
@@ -353,6 +355,15 @@ mod tests {
     #[test]
     fn maps_app_version_error() {
         let body = br#"{"Code":5003,"Error":"Bad app version"}"#;
+        assert!(matches!(
+            to_error(StatusCode::BAD_REQUEST, body),
+            Error::AppVersionRejected(_)
+        ));
+    }
+
+    #[test]
+    fn maps_unknown_app_section_error() {
+        let body = br#"{"Code":2064,"Error":"Invalid section name","Details":{}}"#;
         assert!(matches!(
             to_error(StatusCode::BAD_REQUEST, body),
             Error::AppVersionRejected(_)

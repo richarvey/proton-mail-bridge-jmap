@@ -6,7 +6,7 @@ Phase 0 · 2026-12-14
 
 | # | Risk | Likelihood / impact | Mitigation |
 |---|---|---|---|
-| R1 | **Proton rejects our honest `x-pm-appversion`** (5003, or 5001 if malformed). Proton clients use `<os>-<app>@<semver>` with app names Proton knows; nothing in the sources shows whether unknown names are accepted. | Medium / **project-blocking** | First real-account check in Phase 1, with your credentials via env vars: one `POST /auth/v4/info` call. If rejected: stop and report, no workaround (brief). |
+| R1 | **Proton rejects our honest `x-pm-appversion`** (5003, or 5001 if malformed). **Happened, 2026-12-16:** the live API answers `linux-proton-mail-bridge-jmap@0.1.0` with HTTP 400, code 2064 "Invalid section name", even on the unauthenticated `/tests/ping`. The same ping without the header returns 1000. Login is blocked. Proton clients use `<os>-<app>@<semver>` with app names Proton knows; nothing in the sources shows whether unknown names are accepted. | Medium / **project-blocking** | First real-account check in Phase 1, with your credentials via env vars: one `POST /auth/v4/info` call. If rejected: stop and report, no workaround (brief). |
 | R2 | Proton changes or tightens API access for third-party clients, or rate-limits sync. | Medium / high | Conservative concurrency (4), honour `Retry-After`, metadata-only initial sync, bodies on demand. |
 | R3 | proton-crypto-rs is "not vetted for use outside Proton", takes no contributions, and the crates.io release lags git by one minor. | Medium / medium | Pin exact versions; our own round-trip tests for unlock, decrypt and package building; deliberate upgrades. |
 | R4 | SQLCipher with vendored OpenSSL doesn't build statically for musl. | Retired | Spike passed on aarch64 musl (SQLCipher 4.21, FTS5, encrypted file header); Docker release build is static. x86_64 to be confirmed in CI. |
@@ -20,7 +20,7 @@ Phase 0 · 2026-12-14
 | R12 | Memory on large attachments: the rpgp encrypt path buffers in memory. | Low / low | Upload cap of 25 MB, matching Proton. |
 | R13 | Full resync on `Refresh` events or after re-login could change Proton ids, invalidating JMAP ids and client caches. | Low / medium | Keep the id map keyed on Proton id; on a true reset, bump all states so clients get `cannotCalculateChanges` and refetch. |
 | R14 | FIDO2-only accounts can't log in. | Low / low | Clear error message; TOTP supported. |
-| R15 | **Upstream crypto advisories** (Dependabot, 2026-12-16): `rsa` 0.9 Marvin timing attack (GHSA-c38w-74pg-36hr) and three `ml-dsa` 0.0.4 flaws (GHSA-hcp2-x6j4-29j7, GHSA-h37v-hp6w-2pp8, GHSA-5x2r-hc65-25f9). Both come only through `proton-crypto` 0.14.1 → `proton-rpgp` 0.9.0 → `pgp` 0.21.1. The newest `pgp` (0.22.1) still requires `rsa` ^0.9 and `ml-dsa` ^0.0.4. rpgp's main branch has moved to `rsa` 0.10 and `ml-dsa` 0.1 but hasn't released it. `proton-rpgp` turns on `pgp`'s `pqc` feature unconditionally, so we can't drop `ml-dsa`. | Low / medium. Marvin needs an attacker to time many chosen-ciphertext RSA decryptions; we decrypt in background sync and nothing exposes that timing. The ML-DSA flaws only touch post-quantum keys and signatures. | No fork or `[patch]` of crypto code. Upgrade `proton-crypto` when Proton releases a version on the fixed `pgp`, then rerun the crypto round-trip tests. |
+| R16 | **Upstream crypto advisories** (Dependabot, 2026-12-16): `rsa` 0.9 Marvin timing attack (GHSA-c38w-74pg-36hr) and three `ml-dsa` 0.0.4 flaws (GHSA-hcp2-x6j4-29j7, GHSA-h37v-hp6w-2pp8, GHSA-5x2r-hc65-25f9). Both come only through `proton-crypto` 0.14.1 → `proton-rpgp` 0.9.0 → `pgp` 0.21.1. The newest `pgp` (0.22.1) still requires `rsa` ^0.9 and `ml-dsa` ^0.0.4. rpgp's main branch has moved to `rsa` 0.10 and `ml-dsa` 0.1 but hasn't released it. `proton-rpgp` turns on `pgp`'s `pqc` feature unconditionally, so we can't drop `ml-dsa`. | Low / medium. Marvin needs an attacker to time many chosen-ciphertext RSA decryptions; we decrypt in background sync and nothing exposes that timing. The ML-DSA flaws only touch post-quantum keys and signatures. | No fork or `[patch]` of crypto code. Upgrade `proton-crypto` when Proton releases a version on the fixed `pgp`, then rerun the crypto round-trip tests. |
 
 ## Things in the brief that are wrong or need changing
 
@@ -81,9 +81,9 @@ Phase 0 · 2026-12-14
 
 ## Status after the build (2026-12-14)
 
-- **R1 is still open and still the top risk.** No real-account call has been
-  made. It needs your credentials via environment variables for one
-  `POST /auth/v4/info` with our honest app version.
+- **R1 has happened (2026-12-16).** Proton refuses our honest app version
+  with code 2064 "Invalid section name", so login is blocked. Per the brief
+  we stop and report; the app now shows this as an app-version rejection.
 - **R5:** package construction is verified by a crypto round trip between two
   fake accounts and by real delivery of Internal-scheme sends. External
   schemes (PGP/MIME, PGP/Inline, Clear, ClearMIME) are built as go-proton-api
