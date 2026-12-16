@@ -20,6 +20,7 @@ Phase 0 · 2026-12-14
 | R12 | Memory on large attachments: the rpgp encrypt path buffers in memory. | Low / low | Upload cap of 25 MB, matching Proton. |
 | R13 | Full resync on `Refresh` events or after re-login could change Proton ids, invalidating JMAP ids and client caches. | Low / medium | Keep the id map keyed on Proton id; on a true reset, bump all states so clients get `cannotCalculateChanges` and refetch. |
 | R14 | FIDO2-only accounts can't log in. | Low / low | Clear error message; TOTP supported. |
+| R15 | **Upstream crypto advisories** (Dependabot, 2026-12-16): `rsa` 0.9 Marvin timing attack (GHSA-c38w-74pg-36hr) and three `ml-dsa` 0.0.4 flaws (GHSA-hcp2-x6j4-29j7, GHSA-h37v-hp6w-2pp8, GHSA-5x2r-hc65-25f9). Both come only through `proton-crypto` 0.14.1 → `proton-rpgp` 0.9.0 → `pgp` 0.21.1. The newest `pgp` (0.22.1) still requires `rsa` ^0.9 and `ml-dsa` ^0.0.4. rpgp's main branch has moved to `rsa` 0.10 and `ml-dsa` 0.1 but hasn't released it. `proton-rpgp` turns on `pgp`'s `pqc` feature unconditionally, so we can't drop `ml-dsa`. | Low / medium. Marvin needs an attacker to time many chosen-ciphertext RSA decryptions; we decrypt in background sync and nothing exposes that timing. The ML-DSA flaws only touch post-quantum keys and signatures. | No fork or `[patch]` of crypto code. Upgrade `proton-crypto` when Proton releases a version on the fixed `pgp`, then rerun the crypto round-trip tests. |
 
 ## Things in the brief that are wrong or need changing
 
