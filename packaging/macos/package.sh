@@ -59,7 +59,9 @@ for bin in proton-mail-bridge-jmap-desktop proton-mail-bridge-jmap; do
         "$target_dir/aarch64-apple-darwin/release/$bin" \
         "$target_dir/x86_64-apple-darwin/release/$bin"
 done
-lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/proton-mail-bridge-jmap-desktop"
+for bin in proton-mail-bridge-jmap-desktop proton-mail-bridge-jmap; do
+    lipo "$app/Contents/MacOS/$bin" -verify_arch arm64 x86_64
+done
 "$app/Contents/MacOS/proton-mail-bridge-jmap" --version
 sed -e "s/__VERSION__/$bundle_version/g" -e "s/__MIN_MACOS__/$MACOSX_DEPLOYMENT_TARGET/g" \
     packaging/macos/Info.plist >"$app/Contents/Info.plist"
