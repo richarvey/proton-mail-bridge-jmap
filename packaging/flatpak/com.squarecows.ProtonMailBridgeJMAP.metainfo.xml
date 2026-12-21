@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later
+
+  What a software centre shows for the Flatpak. Add a <release> for each
+  version. The screenshots are the real dashboard with invented accounts on
+  the fake Proton server, 2560x1440. Software centres fetch them from these
+  URLs, so the files have to stay on main.
+-->
 <component type="desktop-application">
   <id>com.squarecows.ProtonMailBridgeJMAP</id>
   <metadata_license>CC0-1.0</metadata_license>
@@ -11,37 +17,96 @@
   </developer>
   <description>
     <p>
-      An unofficial, self-hosted bridge that serves your Proton Mail account
-      over JMAP, the modern open mail protocol, so JMAP clients such as aerc
-      can read, search, file and send your mail. It is not made, endorsed or
-      supported by Proton AG.
+      An unofficial, self-hosted bridge that lets mail apps use your Proton
+      Mail account over JMAP, the modern open mail standard. It is not made,
+      endorsed or supported by Proton AG.
+    </p>
+    <p>What it does:</p>
+    <ul>
+      <li>Lets JMAP mail apps such as Flectar Mail and aerc read, search, organise and send your mail</li>
+      <li>Handles several Proton accounts side by side</li>
+      <li>Gives each mail app its own token, which you can disconnect at any time</li>
+      <li>Keeps mail in an encrypted database on your computer</li>
+      <li>Answers only programs on the same computer, unless you choose otherwise</li>
+      <li>Contacts only Proton, with no telemetry</li>
+    </ul>
+    <p>
+      The bridge lives in the tray. Its menu shows whether your accounts are
+      in sync and opens the dashboard in your browser, already signed in.
+      That is where you add Proton accounts and connect mail apps.
     </p>
     <p>
-      Mail is decrypted on your own computer and kept in an encrypted local
-      database. The bridge listens on 127.0.0.1 only. Each Proton account you
-      add gets its own JMAP access token for your mail client.
+      The tray icon needs a desktop that shows tray icons. On GNOME that means
+      the AppIndicator extension.
     </p>
     <p>
-      It lives in the tray: the menu shows whether accounts are in sync,
-      opens the dashboard in your browser to add a Proton account, and shows
-      the JMAP address to give your mail client. Run it with arguments to use
-      the command line instead, for example:
-      flatpak run com.squarecows.ProtonMailBridgeJMAP token list
+      Your mail is decrypted on this computer, so anyone holding one of your
+      tokens can read that account's mail. Look after them as you would a
+      password.
     </p>
   </description>
   <launchable type="desktop-id">com.squarecows.ProtonMailBridgeJMAP.desktop</launchable>
   <url type="homepage">https://github.com/richarvey/proton-mail-bridge-jmap</url>
   <url type="bugtracker">https://github.com/richarvey/proton-mail-bridge-jmap/issues</url>
+  <url type="help">https://github.com/richarvey/proton-mail-bridge-jmap#connect-a-mail-app</url>
+  <url type="vcs-browser">https://github.com/richarvey/proton-mail-bridge-jmap</url>
+  <url type="contribute">https://github.com/richarvey/proton-mail-bridge-jmap#development</url>
   <categories>
     <category>Network</category>
     <category>Email</category>
   </categories>
-  <content_rating type="oars-1.1" />
+  <keywords>
+    <keyword>JMAP</keyword>
+    <keyword>email</keyword>
+    <keyword>bridge</keyword>
+    <keyword>self-hosted</keyword>
+  </keywords>
   <branding>
     <color type="primary" scheme_preference="light">#d8cfff</color>
     <color type="primary" scheme_preference="dark">#3b2a8a</color>
   </branding>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Your Proton accounts and the mail apps connected to them</caption>
+      <image type="source" width="2560" height="1440">https://raw.githubusercontent.com/richarvey/proton-mail-bridge-jmap/main/packaging/flatpak/screenshots/dashboard-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Adding a Proton account</caption>
+      <image type="source" width="2560" height="1440">https://raw.githubusercontent.com/richarvey/proton-mail-bridge-jmap/main/packaging/flatpak/screenshots/add-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Connecting a mail app with its own token</caption>
+      <image type="source" width="2560" height="1440">https://raw.githubusercontent.com/richarvey/proton-mail-bridge-jmap/main/packaging/flatpak/screenshots/connect-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The dashboard in dark mode</caption>
+      <image type="source" width="2560" height="1440">https://raw.githubusercontent.com/richarvey/proton-mail-bridge-jmap/main/packaging/flatpak/screenshots/dashboard-dark.png</image>
+    </screenshot>
+  </screenshots>
+  <provides>
+    <binary>proton-mail-bridge-jmap</binary>
+  </provides>
+  <requires>
+    <internet>always</internet>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <content_rating type="oars-1.1" />
   <releases>
-    <release version="0.1.0" date="2026-12-16" type="development" />
+    <release version="0.1.1" date="2026-12-21">
+      <url type="details">https://github.com/richarvey/proton-mail-bridge-jmap/releases/tag/v0.1.1</url>
+      <description>
+        <p>Software centres now show screenshots and a fuller description. The macOS app has an icon and an installer window that shows where to drag it.</p>
+      </description>
+    </release>
+    <release version="0.1.0" date="2026-12-21">
+      <url type="details">https://github.com/richarvey/proton-mail-bridge-jmap/releases/tag/v0.1.0</url>
+      <description>
+        <p>The first release.</p>
+      </description>
+    </release>
   </releases>
 </component>

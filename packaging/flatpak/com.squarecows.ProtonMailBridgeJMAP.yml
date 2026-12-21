@@ -44,7 +44,7 @@ modules:
       - install -Dm644 -t /app/share/applications packaging/flatpak/com.squarecows.ProtonMailBridgeJMAP.desktop
       - install -Dm644 -t /app/share/icons/hicolor/scalable/apps packaging/flatpak/com.squarecows.ProtonMailBridgeJMAP.svg
       - install -Dm644 -t /app/share/metainfo packaging/flatpak/com.squarecows.ProtonMailBridgeJMAP.metainfo.xml
-      - install -Dm644 -t /app/share/licenses/com.squarecows.ProtonMailBridgeJMAP LICENSE NOTICE
+      - install -Dm644 -t /app/share/licenses/com.squarecows.ProtonMailBridgeJMAP LICENSE NOTICE PRIVACY.md
     sources:
       - type: dir
         path: ../..
