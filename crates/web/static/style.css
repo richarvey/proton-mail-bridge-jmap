@@ -63,7 +63,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); bor
 /* Connected devices */
 .devices { list-style: none; margin: 0; padding: 0; }
 .devices li { display: flex; gap: .85rem; align-items: center; padding: .75rem 0; border-top: 1px solid var(--line); }
-.devices div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.devices .about { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.devices .controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+.devices .token { flex-basis: 100%; margin: 0; }
+.devices li { flex-wrap: wrap; scroll-margin-top: 1rem; }
 .devices strong { display: block; }
 .devices > li > .icon { color: var(--accent); }
 
@@ -99,7 +102,7 @@ button:hover, .button:hover { background: var(--accent-hover); border-color: var
 .secondary:hover { background: var(--tint); border-color: var(--accent); }
 .danger { background: transparent; color: var(--danger); border-color: var(--danger); }
 .danger:hover { background: var(--danger-tint); border-color: var(--danger); }
-.bar button, .devices button { margin: 0; }
+.bar button, .devices button, .devices .button { margin: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.25rem 0; }
 .actions .button, .actions button { margin: 0; }
 
@@ -126,8 +129,7 @@ button:hover, .button:hover { background: var(--accent-hover); border-color: var
 
 @media (max-width: 30rem) {
   .card { padding: 1.1rem; }
-  .devices div { flex-basis: calc(100% - 3rem); }
-  .devices li { flex-wrap: wrap; }
-  .devices form { margin-left: 2.1rem; }
+  .devices .about { flex-basis: calc(100% - 3rem); }
+  .devices .controls { margin-left: 2.1rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

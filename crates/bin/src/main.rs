@@ -110,7 +110,7 @@ pub enum Command {
 
 #[derive(Subcommand, Debug)]
 pub enum TokenCmd {
-    /// Create a token for one account; it is shown once.
+    /// Create a token for one account. The dashboard can show it again later.
     Create {
         /// Account email.
         #[arg(long)]

@@ -16,6 +16,7 @@ mod html;
 mod icons;
 mod pending;
 mod session;
+mod tokens;
 mod ui;
 mod words;
 

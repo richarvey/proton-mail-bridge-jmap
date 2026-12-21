@@ -13,6 +13,8 @@ pub enum Icon {
     Device,
     Download,
     External,
+    Eye,
+    EyeOff,
     Key,
     Lock,
     Mail,
@@ -41,6 +43,12 @@ impl Icon {
             Icon::Download => r#"<path d="M12 4v11M7 10.500l5 5 5-5M4 20h16"/>"#,
             Icon::External => {
                 r#"<path d="M13 4h7v7M20 4l-9 9"/><path d="M17 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5"/>"#
+            }
+            Icon::Eye => {
+                r#"<path d="M2.5 12C5 7.5 8.2 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.700 6.5-9.5 6.5S5 16.5 2.5 12z"/><circle cx="12" cy="12" r="3"/>"#
+            }
+            Icon::EyeOff => {
+                r#"<path d="M2.5 12C5 7.5 8.2 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.700 6.5-9.5 6.5S5 16.5 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20 20 4"/>"#
             }
             Icon::Key => {
                 r#"<circle cx="8" cy="15.5" r="4.5"/><path d="M11.3 12.3 20 3.600M16 7.600l3 3"/>"#

@@ -133,7 +133,7 @@ async fn wait_for_sync(engine: &Arc<Engine>, id: &str) -> Result<()> {
 
 fn print_credentials(email: &str, account_id: &str, token: &str) {
     println!();
-    println!("Client credentials for {email} (shown once; store them in your mail client):");
+    println!("Client credentials for {email} (the dashboard can show the token again):");
     println!();
     println!("    Account id : {account_id}");
     println!("    Token      : {token}");

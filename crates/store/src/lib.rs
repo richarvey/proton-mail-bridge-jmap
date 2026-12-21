@@ -34,7 +34,10 @@ pub enum Error {
 
 pub type Result<T> = std::result::Result<T, Error>;
 
-const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_init.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/0001_init.sql"),
+    include_str!("../migrations/0002_token_reveal.sql"),
+];
 
 /// Handle to the database. Cheap to share behind an `Arc`.
 pub struct Store {

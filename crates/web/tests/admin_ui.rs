@@ -151,6 +151,26 @@ async fn admin_flow() {
         .find(|t| t.name == "phone")
         .unwrap();
     assert!(phone.expires_at.is_some());
+
+    // The token is absent from the dashboard until asked for, with a valid form.
+    let secret = store.reveal_token(&phone.id).unwrap().unwrap();
+    let url = format!("{base}/admin/tokens/{}/reveal", phone.id);
+    let dash = c.get(format!("{base}/admin")).send().await.unwrap();
+    let dash = dash.text().await.unwrap();
+    assert!(dash.contains("Show token") && !dash.contains("pmbj_"));
+    let bad = c.post(&url).form(&[("csrf", "bad")]).send().await.unwrap();
+    assert_eq!(bad.status().as_u16(), 403);
+    assert!(!bad.text().await.unwrap().contains(&secret));
+    let shown = c
+        .post(&url)
+        .form(&[("csrf", token.as_str())])
+        .send()
+        .await
+        .unwrap();
+    let shown = shown.text().await.unwrap();
+    assert!(shown.contains("Hide token"));
+    assert_eq!(shown.matches("pmbj_").count(), 1);
+    assert!(shown.contains(&secret));
     c.post(format!("{base}/admin/tokens/{}/revoke", phone.id))
         .form(&[("csrf", token.as_str())])
         .send()

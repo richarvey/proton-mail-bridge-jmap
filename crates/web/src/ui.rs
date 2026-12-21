@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::html::{form_page, problem, secure};
 use crate::icons::Icon;
 use crate::session::{Admin, Local, clear_cookie, set_cookie};
-use crate::{WebState, accounts, dashboard};
+use crate::{WebState, accounts, dashboard, tokens};
 
 #[derive(Deserialize)]
 struct AutoQuery {
@@ -185,8 +185,9 @@ pub fn routes(state: WebState) -> Router {
         .route("/admin/logout", post(logout))
         .route("/admin/auto/{token}", get(auto_login))
         .route("/admin/cert.pem", get(cert))
-        .route("/admin/tokens/{id}/revoke", post(dashboard::revoke_token))
-        .route("/admin/accounts/{id}/tokens", post(dashboard::create_token))
+        .route("/admin/tokens/{id}/revoke", post(tokens::revoke))
+        .route("/admin/tokens/{id}/reveal", post(tokens::reveal))
+        .route("/admin/accounts/{id}/tokens", post(tokens::create))
         .route(
             "/admin/accounts/{id}/remove",
             post(dashboard::remove_account),

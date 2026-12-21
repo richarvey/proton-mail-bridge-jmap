@@ -290,8 +290,9 @@ HTTP client and rate limiter.
   encryption ends at this process.
 - Network: binds to loopback (`127.0.0.1`) by default; port configurable.
   TLS is built in (ADR 0004) because aerc refuses plain HTTP.
-- JMAP auth: bearer tokens only. Tokens are 32 random bytes shown once; the
-  store keeps SHA-256(token) (high-entropy secret, no slow hash needed), name,
+- JMAP auth: bearer tokens only. Tokens are 32 random bytes; the store
+  keeps SHA-256(token) for checking (high-entropy secret, no slow hash needed),
+  a sealed copy so the dashboard can show it again (ADR 0009), name,
   account scope, created/last-used/expiry, revoked flag. Compared in constant
   time. Basic auth is refused.
 - Admin UI: loopback-only by default, separate login (an admin password set by

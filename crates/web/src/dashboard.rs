@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! The dashboard: accounts, their client tokens, and account removal.
+//! The dashboard: accounts and account removal.
 
 use axum::extract::{Form, Path, State};
 use axum::response::{IntoResponse, Redirect, Response};
@@ -7,20 +7,21 @@ use chrono::{DateTime, Utc};
 use pmbj_store::accounts::Account;
 use serde::Deserialize;
 
+use crate::WebState;
 use crate::html::{Tone, back_link, csrf, esc, notice, page, problem, stale_form};
 use crate::icons::Icon;
 use crate::session::Admin;
-use crate::ui::{CsrfForm, has_certificate};
-use crate::{WebState, connect};
+use crate::tokens::{self, Revealed};
+use crate::ui::has_certificate;
 
-fn when(t: i64) -> String {
+pub fn when(t: i64) -> String {
     DateTime::<Utc>::from_timestamp(t, 0).map_or_else(
         || "unknown".to_owned(),
         |d| d.format("%-d %b %Y, %H:%M UTC").to_string(),
     )
 }
 
-fn day(t: i64) -> String {
+pub fn day(t: i64) -> String {
     DateTime::<Utc>::from_timestamp(t, 0).map_or_else(
         || "unknown".to_owned(),
         |d| d.format("%-d %b %Y").to_string(),
@@ -103,35 +104,7 @@ fn status(acc: &Account) -> (String, String) {
     }
 }
 
-/// The account's active tokens, or `None` if there are none.
-fn devices(a: &Admin, st: &WebState, acc: &Account) -> Option<String> {
-    let tokens = st.engine.store().tokens(Some(&acc.id)).unwrap_or_default();
-    let mut o = String::new();
-    for t in tokens.iter().filter(|t| !t.revoked) {
-        let used = t.last_used.map_or_else(
-            || "Not used yet".to_owned(),
-            |u| format!("Last used {}", when(u)),
-        );
-        let expires = t
-            .expires_at
-            .map_or_else(String::new, |e| format!(" · Expires {}", day(e)));
-        o.push_str(&format!(
-            r#"<li>{icon}<div><strong>{name}</strong><span class="hint">{used} · Added {added}{expires}</span></div>
-<form method="post" action="/admin/tokens/{id}/revoke">{csrf}<button class="danger" type="submit" aria-label="Disconnect {name}">Disconnect</button></form></li>"#,
-            icon = Icon::Device.svg(),
-            name = esc(&t.name),
-            added = day(t.created_at),
-            id = esc(&t.id),
-            csrf = csrf(&a.csrf),
-        ));
-    }
-    if o.is_empty() {
-        return None;
-    }
-    Some(format!(r#"<ul class="devices">{o}</ul>"#))
-}
-
-fn account_card(a: &Admin, st: &WebState, acc: &Account) -> String {
+fn account_card(a: &Admin, st: &WebState, acc: &Account, shown: Option<&Revealed>) -> String {
     let store = st.engine.store();
     let counts = store.mailbox_counts(&acc.id).unwrap_or_default();
     let total = store
@@ -142,7 +115,7 @@ fn account_card(a: &Admin, st: &WebState, acc: &Account) -> String {
         .and_then(|m| counts.get(&m.id))
         .map_or(0, |c| c.total_emails);
     let (pill, advice) = status(acc);
-    let devices = devices(a, st, acc);
+    let devices = tokens::list(a, st, acc, shown);
     let connect = if devices.is_some() {
         "Connect another mail app"
     } else {
@@ -193,66 +166,28 @@ fn account_card(a: &Admin, st: &WebState, acc: &Account) -> String {
 }
 
 pub async fn show(a: Admin, State(st): State<WebState>) -> Response {
+    render(&a, &st, None)
+}
+
+/// The dashboard page, with at most one token visible.
+pub fn render(a: &Admin, st: &WebState, shown: Option<&Revealed>) -> Response {
     let accounts = st.engine.store().accounts().unwrap_or_default();
     if accounts.is_empty() {
-        return page("Welcome to your bridge", Some(&a.csrf), &welcome(&st));
+        return page("Welcome to your bridge", Some(&a.csrf), &welcome(st));
     }
     let mut body = format!(
         r#"<div class="actions"><a class="button" href="/admin/accounts/new">{}Add a Proton account</a>{}</div>"#,
         Icon::Plus.svg(),
-        certificate_button(&st)
+        certificate_button(st)
     );
     for acc in &accounts {
-        body.push_str(&account_card(&a, &st, acc));
+        body.push_str(&account_card(a, st, acc, shown));
     }
     body.push_str(&notice(
         Tone::Info,
         "<p>The bridge decrypts your mail so that your mail apps can read it. Each token opens one account’s mail, so look after them as you would a password.</p>",
     ));
     page("Your accounts", Some(&a.csrf), &body)
-}
-
-#[derive(Deserialize)]
-pub struct TokenForm {
-    csrf: String,
-    name: String,
-    #[serde(default)]
-    expires: String,
-}
-
-pub async fn create_token(
-    a: Admin,
-    State(st): State<WebState>,
-    Path(id): Path<String>,
-    Form(f): Form<TokenForm>,
-) -> Response {
-    if !a.check_csrf(&f.csrf) {
-        return stale_form();
-    }
-    let expires = f.expires.trim().parse::<u32>().ok();
-    match st.engine.store().create_token(&id, &f.name, expires) {
-        Ok((_, token)) => connect::page(&a, &st, &id, &token, false),
-        Err(e) => problem(
-            "That didn’t work this time",
-            Some(&a.csrf),
-            "We couldn’t create a token for that mail app.",
-            Some(&e.to_string()),
-            &back_link(),
-        ),
-    }
-}
-
-pub async fn revoke_token(
-    a: Admin,
-    State(st): State<WebState>,
-    Path(id): Path<String>,
-    Form(f): Form<CsrfForm>,
-) -> Response {
-    if !a.check_csrf(&f.csrf) {
-        return stale_form();
-    }
-    let _ = st.engine.store().revoke_token(&id);
-    Redirect::to("/admin").into_response()
 }
 
 #[derive(Deserialize)]

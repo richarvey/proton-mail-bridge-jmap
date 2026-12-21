@@ -2,7 +2,7 @@
 //! Interactive login shared by the CLI and the admin UI.
 //!
 //! Like Proton Bridge, a successful login issues credentials for the mail
-//! client: here a bearer token scoped to the new account, shown once.
+//! client: here a bearer token scoped to the new account.
 
 use std::sync::Arc;
 
@@ -20,7 +20,7 @@ pub enum LoginStep {
     /// Two-password account: ask for the mailbox password and call
     /// [`LoginSession::mailbox_password`].
     NeedMailboxPassword,
-    /// Finished. `token` is the new client credential; it cannot be shown again.
+    /// Finished. `token` is the new client credential.
     Done {
         account: Box<StoredAccount>,
         token: String,

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Shows a freshly created token once, with what a mail app needs to use it.
+//! Shows a freshly created token, with what a mail app needs to use it.
 
 use axum::response::Response;
 
@@ -42,7 +42,7 @@ pub fn page(
     let body = format!(
         r#"{progress}{done}
 <section class="card"><h2>Copy your token</h2>
-<p>Your mail app uses this instead of your Proton password. We can only show it once, so copy it now. If you lose it, you can always create another.</p>
+<p>Your mail app uses this instead of your Proton password. Copy it now, or come back to it later: it’s under “Show token” on your accounts page.</p>
 <pre class="copy">{token}</pre>
 <p class="hint">Clicking the token selects all of it. Keep it private: anyone who has it can read this account’s mail.</p></section>
 {certificate}

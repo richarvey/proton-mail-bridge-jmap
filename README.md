@@ -30,9 +30,10 @@ own client credentials.
 - **In transit:** HTTPS is built in (TLS 1.3 with post-quantum hybrid key
   exchange). By default the server listens on `127.0.0.1` only and uses a
   self-signed certificate that you export and trust.
-- **Client auth:** bearer tokens only. Each token is 256 random bits, shown
-  once, stored as a SHA-256 hash, scoped to one account, revocable, and
-  optionally expiring. HTTP Basic is not accepted.
+- **Client auth:** bearer tokens only. Each token is 256 random bits,
+  checked by its SHA-256 hash, scoped to one account, revocable, and
+  optionally expiring. A copy sealed with your master key lets the dashboard
+  show it again. HTTP Basic is not accepted.
 - **Logs** never contain message content, subjects, addresses, tokens or keys.
 - To use it from other devices, put it behind **Tailscale/WireGuard** or a
   **TLS reverse proxy** (e.g. Caddy) rather than exposing the port directly.
@@ -149,7 +150,7 @@ program never attempts, automates or evades a CAPTCHA.
 | `login [--username U] [--password-stdin] [--token-name N] [--no-sync]` | Log in to a Proton account, sync, print client credentials |
 | `logout <email>` | Log out of Proton and delete the account's local data |
 | `accounts` / `status` | List accounts; show sync state, last event, counts |
-| `token create --account <email> --name <device> [--expires <days>]` | New client token (shown once) |
+| `token create --account <email> --name <device> [--expires <days>]` | New client token (the dashboard can show it again) |
 | `token list [--account <email>]` / `token revoke <id>` | Manage tokens |
 | `cert export` | Print the self-signed certificate |
 | `admin-password` | Set the admin UI password |

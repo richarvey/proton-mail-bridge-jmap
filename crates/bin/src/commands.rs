@@ -113,7 +113,10 @@ pub async fn run(cli: Cli) -> Result<()> {
                     .account_by_email(account)?
                     .with_context(|| format!("no account {account}"))?;
                 let (info, token) = store.create_token(&a.id, name, *expires)?;
-                println!("Token {} for {} (shown once):", info.id, a.email);
+                println!(
+                    "Token {} for {} (the dashboard can show it again):",
+                    info.id, a.email
+                );
                 println!("{token}");
                 Ok(())
             }
