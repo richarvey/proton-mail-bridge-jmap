@@ -1,21 +1,72 @@
+<div align="center">
+
+<img src="crates/web/static/icon.svg" width="88" alt="">
+
 # proton-mail-bridge-jmap
 
-An **unofficial**, self-hosted bridge that serves your Proton Mail over
-[JMAP](https://jmap.io) (RFC 8620 / RFC 8621), so JMAP clients such as
-[aerc](https://aerc-mail.org) can read, organise, search and send Proton mail
-without IMAP or SMTP.
+**Your Proton Mail, in any mail app that speaks [JMAP](https://jmap.io).**
 
-> Not affiliated with or endorsed by Proton AG. It identifies itself to
-> Proton honestly (`x-pm-appversion: Other_<version>`, Proton's slot for non-Proton clients,
-> with the project named in the User-Agent)
-> and never impersonates an official Proton app.
->
-> Because of that, Proton's security page and sign-in emails list its
-> sessions as **"Unknown application"**. That is this bridge.
+An unofficial, self-hosted bridge: one Rust program, one encrypted database,
+nothing else to run.
 
-One static Rust binary, one encrypted SQLite file, no other services.
-Multiple Proton accounts work like the official Bridge: each login gets its
-own client credentials.
+[![Release build](https://github.com/richarvey/proton-mail-bridge-jmap/actions/workflows/release.yml/badge.svg)](https://github.com/richarvey/proton-mail-bridge-jmap/actions/workflows/release.yml)
+[![Licence: AGPL-3.0-or-later](https://img.shields.io/badge/licence-AGPL--3.0--or--later-5b34da)](LICENSE)
+
+[Install](#install) · [Connect a mail app](#connect-a-mail-app) · [Security](#read-this-first-the-security-model) · [CLI](#cli) · [Limitations](#limitations)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
+  <img src="docs/images/dashboard-light.png" width="720" alt="The dashboard, listing two Proton accounts. Both are up to date, and each shows its connected mail apps with buttons to show a token or disconnect.">
+</picture>
+
+</div>
+
+> [!IMPORTANT]
+> **Unofficial.** Not affiliated with or endorsed by Proton AG. The bridge
+> identifies itself to Proton honestly and never impersonates a Proton app, so
+> Proton's security page and sign-in emails list it as **"Unknown application"**.
+
+## What you get
+
+- **Read, organise, search and send** Proton mail over JMAP (RFC 8620 and
+  RFC 8621), with no IMAP or SMTP.
+- **A desktop app** for macOS, Windows and Linux that sits in the menu bar or
+  tray, or a **server** you can run from the command line or Docker.
+- **A friendly dashboard** to add accounts and connect mail apps, with light
+  and dark themes. It uses no JavaScript and is built to WCAG 2.2 AA.
+- **Several Proton accounts** side by side. Each mail app gets its own token,
+  which you can disconnect at any time.
+- **Encrypted at rest**, reachable only from your own machine by default, and
+  no telemetry.
+
+## How setting up looks
+
+<table>
+<tr>
+<th width="50%">1. Sign in to Proton</th>
+<th width="50%">2. Connect your mail app</th>
+</tr>
+<tr>
+<td valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/add-dark.png">
+  <img src="docs/images/add-light.png" width="420" alt="The Add a Proton account page: fields for your Proton username, password and a name for the device.">
+</picture>
+
+</td>
+<td valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/connect-dark.png">
+  <img src="docs/images/connect-light.png" width="420" alt="The Connect your mail app page: a token to copy, a certificate to download and the server address to enter.">
+</picture>
+
+</td>
+</tr>
+</table>
+
+<sub>Screenshots use invented accounts on a test server.</sub>
 
 ## Read this first: the security model
 
@@ -35,60 +86,25 @@ own client credentials.
   optionally expiring. A copy sealed with your master key lets the dashboard
   show it again. HTTP Basic is not accepted.
 - **Logs** never contain message content, subjects, addresses, tokens or keys.
+- **To Proton** it sends `x-pm-appversion: Other_<version>`, Proton's slot for
+  non-Proton clients, and names this project in the User-Agent.
 - To use it from other devices, put it behind **Tailscale/WireGuard** or a
   **TLS reverse proxy** (e.g. Caddy) rather than exposing the port directly.
 
-## Quick start (binary)
+## Install
 
-```sh
-cargo build --release -p proton-mail-bridge-jmap     # Rust 1.100+, needs perl/make/cc
-B=target/release/proton-mail-bridge-jmap
+There is no published release yet. Until there is, build it yourself as below;
+finished packages will appear on the
+[releases page](https://github.com/richarvey/proton-mail-bridge-jmap/releases).
 
-$B init                     # creates ~/.local/share/proton-mail-bridge-jmap/master.key
-$B login                    # Proton username, password, 2FA code; syncs and prints a client token
-$B admin-password           # optional: password for the admin web UI
-$B serve                    # https://127.0.0.1:8443
-$B cert export > pmbj.pem   # trust this in your client
-```
+| | Package | Build it yourself |
+|---|---|---|
+| **macOS** | Universal DMG | `packaging/macos/package.sh` |
+| **Windows** | Zip of the tray app and CLI | [packaging/windows](packaging/windows/README.md) |
+| **Linux** | Flatpak, or a tarball | `packaging/flatpak/build.sh` |
+| **Server** | – | [Command line](#on-the-command-line) or [Docker](#with-docker) |
 
-Instead of a key file you can set `PMBJ_PASSPHRASE` (Argon2id-derived key) or
-point `PMBJ_KEY_FILE` at a 32-byte key (raw or 64 hex characters).
-
-## Quick start (Docker)
-
-```sh
-mkdir -p secrets
-head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > secrets/master.key && chmod 600 secrets/master.key
-docker compose build
-docker compose run --rm proton-mail-bridge-jmap login
-docker compose run --rm proton-mail-bridge-jmap admin-password
-docker compose up -d
-docker compose run --rm proton-mail-bridge-jmap cert export > pmbj.pem
-```
-
-The example `compose.yaml` publishes port 8443 on the host's loopback only,
-runs as an unprivileged user on a read-only filesystem, and keeps state in a
-named volume.
-
-## aerc
-
-aerc speaks JMAP over HTTPS and sends the token as a bearer token with the
-`jmap+oauthbearer` scheme:
-
-```ini
-[Proton]
-source        = jmap+oauthbearer://:pmbj_YOUR_TOKEN@127.0.0.1:8443/.well-known/jmap
-outgoing      = jmap://
-from          = Your Name <you@proton.me>
-default       = Inbox
-cache-state   = true
-```
-
-aerc must trust the certificate, for example `SSL_CERT_FILE=/path/to/pmbj.pem aerc`
-(or add it to your system trust store, or use a reverse proxy with a public
-certificate).
-
-## Desktop app (macOS, Linux, Windows)
+### Desktop app
 
 `proton-mail-bridge-jmap-desktop` runs the same server in the background and
 puts an icon in the menu bar (macOS), notification area (Windows) or system
@@ -117,13 +133,10 @@ target/release/proton-mail-bridge-jmap-desktop
   with the `keychain` feature, so it reads the key the tray app keeps in the
   keychain.
 
-Packages (see `docs/releasing.md`): a universal, notarised macOS DMG (also as
-a Homebrew cask in `richarvey/homebrew-tap`, which puts the CLI on PATH), a
-Windows zip (signed through SignPath Foundation once the project is
-accepted), a Linux tarball and a Flatpak, whose command is the tray app with
-no arguments and the CLI with any:
-`flatpak run com.squarecows.ProtonMailBridgeJMAP token list`. To set the
-dashboard password in the Flatpak:
+#### Flatpak
+
+The Flatpak's command is the tray app with no arguments and the CLI with any.
+To set the dashboard password, for example:
 
 ```sh
 flatpak run com.squarecows.ProtonMailBridgeJMAP admin-password
@@ -136,11 +149,81 @@ add this alias to your shell profile:
 alias proton-mail-bridge-jmap='flatpak run com.squarecows.ProtonMailBridgeJMAP'
 ```
 
-Build the macOS
-app yourself with `packaging/macos/package.sh`, and the Flatpak with
-`packaging/flatpak/build.sh`.
+### On the command line
 
-## The admin web UI (the GUI)
+```sh
+cargo build --release -p proton-mail-bridge-jmap     # Rust 1.100+, needs perl/make/cc
+B=target/release/proton-mail-bridge-jmap
+
+$B init                     # creates ~/.local/share/proton-mail-bridge-jmap/master.key
+$B login                    # Proton username, password, 2FA code; syncs and prints a client token
+$B admin-password           # optional: password for the admin web UI
+$B serve                    # https://127.0.0.1:8443
+$B cert export > pmbj.pem   # trust this in your client
+```
+
+Instead of a key file you can set `PMBJ_PASSPHRASE` (Argon2id-derived key) or
+point `PMBJ_KEY_FILE` at a 32-byte key (raw or 64 hex characters).
+
+### With Docker
+
+```sh
+mkdir -p secrets
+head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > secrets/master.key && chmod 600 secrets/master.key
+docker compose build
+docker compose run --rm proton-mail-bridge-jmap login
+docker compose run --rm proton-mail-bridge-jmap admin-password
+docker compose up -d
+docker compose run --rm proton-mail-bridge-jmap cert export > pmbj.pem
+```
+
+The example `compose.yaml` publishes port 8443 on the host's loopback only,
+runs as an unprivileged user on a read-only filesystem, and keeps state in a
+named volume.
+
+## Connect a mail app
+
+Any JMAP mail app needs three things, all on the dashboard:
+
+1. **The address:** `https://127.0.0.1:8443/.well-known/jmap`
+2. **A token**, used instead of your Proton password. Create one per app.
+3. **The certificate.** The bridge makes its own, so your computer or mail app
+   has to be told to trust it.
+
+### aerc
+
+aerc speaks JMAP over HTTPS and sends the token as a bearer token with the
+`jmap+oauthbearer` scheme:
+
+```ini
+[Proton]
+source        = jmap+oauthbearer://:pmbj_YOUR_TOKEN@127.0.0.1:8443/.well-known/jmap
+outgoing      = jmap://
+from          = Your Name <you@proton.me>
+default       = Inbox
+cache-state   = true
+```
+
+aerc must trust the certificate, for example `SSL_CERT_FILE=/path/to/pmbj.pem aerc`
+(or add it to your system trust store, or use a reverse proxy with a public
+certificate).
+
+### Flectar Mail
+
+Choose JMAP and enter the address and token. The Flatpak version cannot see
+certificates your system trusts, and reports `UnknownIssuer`. After adding the
+bridge's certificate to your system's trust store, give Flectar a copy of the
+whole list (this path is for Debian and Ubuntu):
+
+```sh
+cp /etc/ssl/certs/ca-certificates.crt ~/.var/app/com.flectar.mail/config/ca-bundle.crt
+flatpak override --user --env=SSL_CERT_FILE="$HOME/.var/app/com.flectar.mail/config/ca-bundle.crt" com.flectar.mail
+flatpak kill com.flectar.mail
+```
+
+Copy the file again if the bridge's certificate ever changes.
+
+## The dashboard
 
 `https://127.0.0.1:8443/admin` gives the same functions as the CLI: add a Proton
 account (with 2FA, mailbox password and human verification), see sync status,
@@ -234,6 +317,8 @@ docker compose -f tests/fake-proton/compose.yaml up -d --build  # go-proton-api'
 PMBJ_FAKE_PROTON_API=http://127.0.0.1:18080 \
 PMBJ_FAKE_PROTON_CONTROL=http://127.0.0.1:18081 cargo test --workspace
 ```
+
+Packaging and signing are covered in [docs/releasing.md](docs/releasing.md).
 
 Integration tests run real SRP logins, sync, JMAP read and write paths, sends
 between two fake accounts and the admin UI, driven by Stalwart's `jmap-client`
