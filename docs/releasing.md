@@ -27,15 +27,11 @@ Repository secrets (Settings → Secrets and variables → Actions):
 | `MACOS_NOTARY_KEY_ID` | the key's ID |
 | `MACOS_NOTARY_ISSUER` | the Issuer ID (notarytool returns 401 without it) |
 
-From the Mac that holds them, without the values passing through a terminal
-log, for example:
+On the Mac that holds the two files, this checks them with Apple and stores
+all five, without printing any:
 
 ```sh
-base64 -i signing.p12 | gh secret set MACOS_CERTIFICATE -R richarvey/proton-mail-bridge-jmap
-gh secret set MACOS_CERTIFICATE_PASSWORD -R richarvey/proton-mail-bridge-jmap   # prompts
-base64 -i ~/.appstoreconnect/private_keys/AuthKey_<id>.p8 | gh secret set MACOS_NOTARY_API_KEY -R richarvey/proton-mail-bridge-jmap
-gh secret set MACOS_NOTARY_KEY_ID -R richarvey/proton-mail-bridge-jmap -b <id>
-gh secret set MACOS_NOTARY_ISSUER -R richarvey/proton-mail-bridge-jmap          # prompts
+packaging/macos/set-signing-secrets.sh signing.p12 AuthKey_<id>.p8
 ```
 
 `security import` on the runner refuses a `.p12` in OpenSSL 3's default
