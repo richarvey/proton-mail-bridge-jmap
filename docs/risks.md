@@ -101,6 +101,9 @@ Phase 0 · 2026-12-14
   So the `<os>-<product>` form only accepts Proton's own product names; the
   `external-` name must use underscores only; and neither the name, the
   version nor the channel changes the 5002. Asked Proton support.
+  `Other` and `Other_0.1.0` return 1000 on all three endpoints. **Default
+  is now `Other_<version>` (ADR 0008).** Still to confirm: a real login, and
+  whether `Other` is limited for some calls (one report in go-proton-api #227).
 - **R5:** package construction is verified by a crypto round trip between two
   fake accounts and by real delivery of Internal-scheme sends. External
   schemes (PGP/MIME, PGP/Inline, Clear, ClearMIME) are built as go-proton-api

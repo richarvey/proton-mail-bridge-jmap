@@ -11,26 +11,19 @@ pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Statement shown wherever the project identifies itself.
 pub const UNOFFICIAL_NOTICE: &str = "Unofficial. Not affiliated with or endorsed by Proton AG.";
 
-/// Project identifier in the app-version header: lowercase letters and
-/// underscores, as Proton's external-client rules require.
-pub const APP_ID: &str = "proton_mail_bridge_jmap";
-
-/// Release channel in the app-version header: `stable`, `beta` or `alpha`.
-pub const APP_CHANNEL: &str = "alpha";
-
 /// Public home of the project, given to Proton in the User-Agent.
 pub const PROJECT_URL: &str = "https://github.com/richarvey/proton-mail-bridge-jmap";
 
-/// Default `x-pm-appversion`: `external-mail-proton_mail_bridge_jmap@<version>-<channel>`.
+/// Default `x-pm-appversion`: `Other_<version>` (ADR 0008).
 ///
-/// Follows Proton's rule for third-party clients,
-/// `external-<product>-<name>@<semver>-<channel>` (Proton Drive SDK README,
-/// "Operational requirements"). It names this project and never
-/// impersonates an official Proton app. On 2026-12-21 the live API passed it
-/// on `/tests/ping` but answered 5002 elsewhere; see docs/risks.md R1.
+/// `Other_<SemVer>` is the slot Proton's Mail API accepts for clients that
+/// aren't Proton's own (go-proton-api issue #227). It claims to be no Proton
+/// app. The project itself is named in [`user_agent`]. Named forms were
+/// refused: `<os>-<name>@…` with 2064 and `external-mail-…` with 5002
+/// (docs/risks.md R1).
 #[must_use]
 pub fn default_app_version() -> String {
-    format!("external-mail-{APP_ID}@{APP_VERSION}-{APP_CHANNEL}")
+    format!("Other_{APP_VERSION}")
 }
 
 /// User-Agent for requests to Proton.
@@ -44,17 +37,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn app_version_follows_external_client_shape() {
-        let v = default_app_version();
-        assert_eq!(
-            v,
-            format!("external-mail-proton_mail_bridge_jmap@{APP_VERSION}-alpha")
-        );
-        let (name, rest) = v.split_once('@').expect("has @");
-        assert!(name.starts_with("external-mail-"));
-        let id = &name["external-mail-".len()..];
-        assert!(id.chars().all(|c| c.is_ascii_lowercase() || c == '_'));
-        assert_eq!(id, APP_NAME.replace('-', "_"));
-        assert!(["stable", "beta", "alpha"].contains(&rest.rsplit('-').next().unwrap_or("")));
+    fn app_version_is_the_generic_third_party_slot() {
+        assert_eq!(default_app_version(), format!("Other_{APP_VERSION}"));
+        let lower = default_app_version().to_lowercase();
+        for official in ["bridge", "web-mail", "drive", "ios", "android"] {
+            assert!(!lower.contains(official), "must not name {official}");
+        }
+    }
+
+    #[test]
+    fn user_agent_names_this_project() {
+        let ua = user_agent();
+        assert!(ua.starts_with("proton-mail-bridge-jmap/"));
+        assert!(ua.contains("unofficial"));
+        assert!(ua.contains(PROJECT_URL));
     }
 }

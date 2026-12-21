@@ -303,15 +303,10 @@ HTTP client and rate limiter.
 
 ## 9. Proton policy compliance
 
-- `x-pm-appversion`: from config. The default is
-  `external-mail-proton_mail_bridge_jmap@<version>-alpha`, following Proton's published shape for
-  third-party clients, `external-<product>-<name>@<semver>-<channel>` with the
-  name in lowercase and underscores (Proton Drive SDK README, "Operational
-  requirements"; Proton forbids clients that masquerade as first-party apps).
-  The earlier `<os>-<app>@<semver>` form got 400/2064 "Invalid section name".
-  This one passes `/tests/ping` but real endpoints answer 400/5002 "Invalid
-  app version" (2026-12-21), so login is still blocked (risks R1). It never claims to be `bridge`,
-  `web-mail` or any other official app. **5001/5002/5003/2064 → stop and report; no
+- `x-pm-appversion`: from config. The default is `Other_<version>`, the slot
+  the Mail API accepts for clients that aren't Proton's own (ADR 0008). It
+  never claims to be `bridge`, `web-mail` or any other official app. Named
+  forms were refused (risks R1). **5001/5002/5003/2064 → stop and report; no
   fallback string.**
 - User-Agent: `proton-mail-bridge-jmap/<version> (unofficial; +<repo URL>)`.
 - Human verification (9001), decided 2026-12-14: the CLI and admin UI print

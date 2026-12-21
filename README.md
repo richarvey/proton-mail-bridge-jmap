@@ -6,9 +6,12 @@ An **unofficial**, self-hosted bridge that serves your Proton Mail over
 without IMAP or SMTP.
 
 > Not affiliated with or endorsed by Proton AG. It identifies itself to
-> Proton honestly (`x-pm-appversion: external-mail-proton_mail_bridge_jmap@<version>-alpha`,
-> following Proton's rules for third-party clients)
+> Proton honestly (`x-pm-appversion: Other_<version>`, Proton's slot for non-Proton clients,
+> with the project named in the User-Agent)
 > and never impersonates an official Proton app.
+>
+> Because of that, Proton's security page and sign-in emails list its
+> sessions as **"Unknown application"**. That is this bridge.
 
 One static Rust binary, one encrypted SQLite file, no other services.
 Multiple Proton accounts work like the official Bridge: each login gets its
