@@ -145,3 +145,31 @@ async fn login_sync_events_and_bodies() {
         5
     );
 }
+
+#[tokio::test]
+async fn signing_in_again_replaces_the_old_connection() {
+    let Some(fake) = FakeProton::from_env() else {
+        return skip("signing_in_again_replaces_the_old_connection");
+    };
+    let user = fake.create_user("again").await;
+    let eng = engine(&fake);
+    let mut connections = Vec::new();
+    for _ in 0..2 {
+        let (_s, step) = LoginSession::start(
+            eng.clone(),
+            &user.username,
+            SecretString::from(user.password.clone()),
+            None,
+            "test",
+        )
+        .await
+        .unwrap();
+        let LoginStep::Done { account, .. } = step else {
+            panic!("unexpected step {step:?}")
+        };
+        eng.reconcile().await.unwrap();
+        connections.push(eng.account(&account.id).await.unwrap());
+    }
+    assert_eq!(connections[0].id, connections[1].id);
+    assert!(!Arc::ptr_eq(&connections[0], &connections[1]));
+}

@@ -125,6 +125,9 @@ impl LoginSession {
             &account.id,
             &crate::account::identities_from(&addresses, &user),
         )?;
+        // Signing in again: drop the connection using the old session, so the
+        // next reconcile connects with the new one.
+        self.engine.disconnect(&account.id).await;
         let (_, token) = store.create_token(&account.id, &self.token_name, None)?;
         tracing::info!(account = %account.id, "logged in to Proton");
         Ok(LoginStep::Done {

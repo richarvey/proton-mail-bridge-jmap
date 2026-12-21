@@ -173,6 +173,13 @@ impl Engine {
         });
     }
 
+    /// Stops an account's tasks and forgets its connection, keeping its data.
+    pub(crate) async fn disconnect(&self, id: &str) {
+        if let Some(a) = self.accounts.write().await.remove(id) {
+            a.stop();
+        }
+    }
+
     /// Removes an account: stops it, logs out of Proton, deletes local data.
     pub async fn remove_account(&self, id: &str) -> Result<()> {
         if let Some(a) = self.accounts.write().await.remove(id) {
