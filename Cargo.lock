@@ -4052,14 +4052,14 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "pmbj-common"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "pmbj-engine"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -4083,7 +4083,7 @@ dependencies = [
 
 [[package]]
 name = "pmbj-jmap"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -4111,7 +4111,7 @@ dependencies = [
 
 [[package]]
 name = "pmbj-keychain"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "keyring",
@@ -4122,7 +4122,7 @@ dependencies = [
 
 [[package]]
 name = "pmbj-proton"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "pmbj-common",
@@ -4143,7 +4143,7 @@ dependencies = [
 
 [[package]]
 name = "pmbj-server"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -4162,7 +4162,7 @@ dependencies = [
 
 [[package]]
 name = "pmbj-store"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argon2",
  "base64 0.22.1",
@@ -4182,7 +4182,7 @@ dependencies = [
 
 [[package]]
 name = "pmbj-testkit"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "rand 0.8.8",
@@ -4194,7 +4194,7 @@ dependencies = [
 
 [[package]]
 name = "pmbj-web"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argon2",
  "axum",
@@ -4383,7 +4383,7 @@ dependencies = [
 
 [[package]]
 name = "proton-mail-bridge-jmap"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -4407,7 +4407,7 @@ dependencies = [
 
 [[package]]
 name = "proton-mail-bridge-jmap-desktop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "open",
