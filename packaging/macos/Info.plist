@@ -7,6 +7,7 @@
   <key>CFBundleDisplayName</key><string>Proton Mail Bridge JMAP (unofficial)</string>
   <key>CFBundleIdentifier</key><string>com.squarecows.proton-mail-bridge-jmap</string>
   <key>CFBundleExecutable</key><string>proton-mail-bridge-jmap-desktop</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>__VERSION__</string>
   <key>CFBundleVersion</key><string>__VERSION__</string>

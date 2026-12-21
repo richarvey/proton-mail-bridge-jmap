@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later
+
+  What the DMG's window shows behind the app and the Applications link.
+  660 by 400 points, the window's size in dmg-settings.py; the icons sit
+  centred on (180, 185) and (480, 185), with Finder's labels under them.
+
+  The slate is a mid tone on purpose: Finder writes those labels in black
+  in light mode and white in dark mode, whatever is behind them, and both
+  have to read (at least 4.5:1 along the row of labels).
+
+  dmg-background.png and dmg-background@2x.png are this file rendered at 1x
+  and 2x with Inter. Render them again after a change.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="400" viewBox="0 0 660 400">
+  <defs>
+    <linearGradient id="wash" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#706c84"/>
+      <stop offset="0.7" stop-color="#767289"/>
+      <stop offset="1" stop-color="#504c66"/>
+    </linearGradient>
+  </defs>
+  <rect width="660" height="400" fill="url(#wash)"/>
+  <text x="330" y="72" text-anchor="middle" font-family="Inter, sans-serif" font-size="26" font-weight="600" fill="#ffffff" letter-spacing="-0.3">Drag the app to Applications</text>
+  <g fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M278 185 H366"/>
+    <path d="M352 161 L380 185 L352 209"/>
+  </g>
+  <text x="330" y="336" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" fill="#ffffff">Then open it from Applications. It lives in the menu bar, with no Dock icon.</text>
+  <text x="330" y="366" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" fill="#ffffff">Unofficial. Not made or endorsed by Proton AG.</text>
+</svg>

@@ -5,7 +5,7 @@
 #
 #   Proton-Mail-Bridge-JMAP-<version>-macos.dmg
 #       "Proton Mail Bridge JMAP.app", the menu-bar app, beside an
-#       Applications link. The CLI is inside it too, at
+#       Applications link to drag it to (dmg-settings.py). The CLI is inside it too, at
 #       Contents/MacOS/proton-mail-bridge-jmap, which is what the Homebrew
 #       cask links onto PATH.
 #
@@ -23,7 +23,8 @@
 # No entitlements are needed: the app is not sandboxed, and keyring uses the
 # login keychain, which needs none.
 #
-# Needs macOS with the Xcode command line tools and rustup.
+# Needs macOS with the Xcode command line tools (their Python runs dmgbuild,
+# fetched from PyPI) and rustup.
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -66,7 +67,7 @@ done
 sed -e "s/__VERSION__/$bundle_version/g" -e "s/__MIN_MACOS__/$MACOSX_DEPLOYMENT_TARGET/g" \
     packaging/macos/Info.plist >"$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist" >/dev/null
-cp LICENSE NOTICE "$app/Contents/Resources/"
+cp LICENSE NOTICE PRIVACY.md packaging/macos/AppIcon.icns "$app/Contents/Resources/"
 
 if [ -n "${MACOS_SIGN_IDENTITY:-}" ]; then
     sign=(codesign --force --options runtime --timestamp --sign "$MACOS_SIGN_IDENTITY")
@@ -110,20 +111,44 @@ fi
 mkdir -p "$dist"
 dmg="$dist/$dmg_name"
 rm -f "$dmg"
-staging="$work/dmg"
-mkdir -p "$staging"
-ditto "$app" "$staging/$app_name.app"
-ln -s /Applications "$staging/Applications"
+# dmgbuild lays the window out: the background that says to drag the app to
+# Applications, and the two icons either end of its arrow. It is pinned, in
+# its own environment; 1.6.5 is the last to run on the Python 3.9 that Xcode's
+# command line tools bring.
+python3 -m venv "$work/venv"
+"$work/venv/bin/pip" install --quiet --disable-pip-version-check dmgbuild==1.6.5
+settings="$repo/packaging/macos/dmg-settings.py"
 # hdiutil now and then fails with "Resource busy" while Spotlight looks at
 # the new volume; a second go normally works.
 for attempt in 1 2 3; do
-    if hdiutil create -quiet -fs HFS+ -format UDZO -volname "$app_name" \
-        -srcfolder "$staging" "$dmg"; then
+    if "$work/venv/bin/dmgbuild" --settings "$settings" \
+        -D settings="$settings" -D app="$app" \
+        -D icon="$app/Contents/Resources/AppIcon.icns" \
+        "$app_name" "$dmg"; then
         break
     fi
     [ "$attempt" = 3 ] && exit 1
+    rm -f "$dmg"
     sleep 5
 done
+# Read it back: the app still signed, the link, and the layout and background
+# Finder uses, which nothing else would miss if they went.
+volume="$work/volume"
+hdiutil attach "$dmg" -readonly -nobrowse -mountpoint "$volume" >/dev/null
+if codesign --verify --strict "$volume/$app_name.app" \
+    && [ "$(readlink "$volume/Applications")" = /Applications ] \
+    && [ -s "$volume/.DS_Store" ] \
+    && [ -s "$volume/.background.tiff" ]; then
+    laid_out=yes
+else
+    laid_out=no
+    ls -la "$volume" >&2
+fi
+hdiutil detach "$volume" >/dev/null
+if [ "$laid_out" = no ]; then
+    echo "$dmg is missing part of its layout" >&2
+    exit 1
+fi
 
 if [ -n "${MACOS_SIGN_IDENTITY:-}" ]; then
     codesign --force --timestamp --sign "$MACOS_SIGN_IDENTITY" "$dmg"
