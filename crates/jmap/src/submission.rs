@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! EmailSubmission/get, /query and /set (RFC 8621 §7).
+//! EmailSubmission/get and /set (RFC 8621 §7).
 
 use pmbj_store::changes::kind;
 use pmbj_store::submissions::SubmissionRow;
@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 
 use crate::envelope::Ctx;
 use crate::error::{MResult, MethodError, set_error, set_error_props};
-use crate::util::{Args, opt_str_list, pick, state, utc_date};
+use crate::util::{Args, opt_str, opt_str_list, parse_state, pick, state, utc_date};
 
 fn to_json(s: &SubmissionRow) -> Map<String, Value> {
     let envelope: Value = serde_json::from_str(&s.envelope).unwrap_or(Value::Null);
@@ -53,23 +53,6 @@ pub fn get(ctx: &mut Ctx, args: Args) -> MResult<Value> {
     }
     Ok(
         json!({ "accountId": ctx.account_id, "state": state(st), "list": list, "notFound": not_found }),
-    )
-}
-
-pub fn query(ctx: &mut Ctx, _args: Args) -> MResult<Value> {
-    let st = ctx
-        .engine
-        .store()
-        .state(&ctx.account_id, kind::SUBMISSION)?;
-    let ids: Vec<String> = ctx
-        .engine
-        .store()
-        .submissions(&ctx.account_id)?
-        .into_iter()
-        .map(|s| s.id)
-        .collect();
-    Ok(
-        json!({ "accountId": ctx.account_id, "queryState": state(st), "canCalculateChanges": false, "position": 0, "ids": ids, "total": ids.len() }),
     )
 }
 
@@ -159,6 +142,15 @@ async fn create_one(ctx: &Ctx, obj: &Map<String, Value>) -> Result<SubmissionRow
 pub async fn set(ctx: &mut Ctx, args: Args) -> MResult<Value> {
     let store = ctx.engine.store().clone();
     let old = store.state(&ctx.account_id, kind::SUBMISSION)?;
+    // Clients use this so that two devices cannot both send the same draft.
+    if let Some(s) = opt_str(&args, "ifInState")?
+        && parse_state(&s) != Some(old)
+    {
+        return Err(MethodError::new(
+            "stateMismatch",
+            "ifInState does not match",
+        ));
+    }
     let (mut created, mut not_created) = (Map::new(), Map::new());
     let mut done: Vec<(String, SubmissionRow)> = Vec::new();
     if let Some(create) = args.get("create").and_then(Value::as_object) {

@@ -28,6 +28,7 @@ pub mod misc;
 pub mod push;
 pub mod session;
 pub mod submission;
+mod submission_query;
 pub mod util;
 
 pub const CAP_CORE: &str = "urn:ietf:params:jmap:core";

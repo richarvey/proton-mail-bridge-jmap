@@ -141,3 +141,100 @@ async fn send_internal_and_external() {
     .await;
     assert_eq!(s[0][1]["list"].as_array().unwrap().len(), 2);
 }
+
+/// Flectar Mail's flow: look the draft up by Message-ID, import it, check it has
+/// not been submitted, then submit with `ifInState` and no envelope.
+#[tokio::test]
+async fn send_as_flectar_does_twice() {
+    let Some(fake) = FakeProton::from_env() else {
+        return skip("send_as_flectar_does_twice");
+    };
+    let h = harness(fake, "flc", 0).await;
+    let a = &h.account_id;
+    let drafts = mailbox(&h, "drafts").await;
+    let sent = mailbox(&h, "sent").await;
+    let r = call(&h, json!([["Identity/get", {"accountId": a}, "i"]])).await;
+    let identity = r[0][1]["list"][0]["id"].as_str().unwrap().to_owned();
+    let mut stale = Value::Null;
+    let mut last = String::new();
+    for (n, subject) in ["First", "Second"].into_iter().enumerate() {
+        let raw = message(&h.user.email, "someone@example.org", subject, "hello");
+        let mid = raw.split("Message-ID: ").nth(1).unwrap();
+        let mid = mid.split("\r\n").next().unwrap().to_owned();
+        let find = json!([["Email/query", {"accountId": a, "filter": {"operator": "AND", "conditions": [
+            {"inMailbox": drafts}, {"header": ["Message-ID", mid]}]}}, "q"]]);
+        let r = call(&h, find.clone()).await;
+        assert_eq!(r[0][1]["ids"], json!([]), "{r:?}");
+        let blob = upload(&h, raw).await;
+        let r = call(&h, json!([["Email/import", {"accountId": a, "emails": {"c0": {"blobId": blob["blobId"],
+            "mailboxIds": {drafts.clone(): true}, "keywords": {"$draft": true, "$seen": true}}}}, "0"]])).await;
+        let email = r[0][1]["created"]["c0"]["id"].as_str().unwrap().to_owned();
+        let r = call(&h, find).await;
+        assert_eq!(r[0][1]["ids"], json!([email]), "{r:?}");
+
+        // Earlier sends must not make this email look sent.
+        let submitted = json!([["EmailSubmission/query", {"accountId": a, "filter": {"emailIds": [email]}}, "s"]]);
+        let r = call(&h, submitted.clone()).await;
+        assert_eq!(r[0][1]["ids"], json!([]), "{r:?}");
+        let r = call(
+            &h,
+            json!([["EmailSubmission/get", {"accountId": a, "ids": []}, "s"]]),
+        )
+        .await;
+        let state = r[0][1]["state"].clone();
+        let submit = |state: &Value| {
+            json!([["EmailSubmission/set", {"accountId": a, "ifInState": state,
+                "create": {"c0": {"identityId": identity, "emailId": email}},
+                "onSuccessUpdateEmail": {"#c0": {"mailboxIds": {sent.clone(): true}, "keywords/$draft": false, "keywords/$seen": true}}
+            }, "1"]])
+        };
+        if n == 0 {
+            stale = state.clone();
+        } else {
+            let r = call(&h, submit(&stale)).await;
+            assert_eq!(r[0][1]["type"], "stateMismatch", "{r:?}");
+        }
+        let r = call(&h, submit(&state)).await;
+        assert!(r[0][1]["created"]["c0"]["id"].is_string(), "{r:?}");
+        let r = call(&h, submitted).await;
+        assert_eq!(r[0][1]["ids"].as_array().unwrap().len(), 1, "{r:?}");
+        assert_eq!(emails_in(&h, &sent).await.len(), n + 1);
+        assert!(emails_in(&h, &drafts).await.is_empty());
+        last = mid;
+    }
+
+    let query =
+        |method: &str, filter: Value| json!([[method, {"accountId": a, "filter": filter}, "q"]]);
+    let count = |r: Vec<Value>| r[0][1]["ids"].as_array().map(Vec::len);
+    let part = last.trim_matches(['<', '>']).to_uppercase();
+    for (filter, want) in [
+        (json!({"header": ["message-id", part]}), 1),
+        (json!({"header": ["Message-ID", "<nope@test>"]}), 0),
+    ] {
+        assert_eq!(
+            count(call(&h, query("Email/query", filter)).await),
+            Some(want)
+        );
+    }
+    for (filter, want) in [
+        (json!({"undoStatus": "pending"}), 0),
+        (json!({"undoStatus": "final"}), 2),
+        (
+            json!({"operator": "NOT", "conditions": [{"identityIds": [identity]}]}),
+            0,
+        ),
+    ] {
+        assert_eq!(
+            count(call(&h, query("EmailSubmission/query", filter)).await),
+            Some(want)
+        );
+    }
+    let r = call(&h, query("EmailSubmission/query", json!({"surprise": 1}))).await;
+    assert_eq!(r[0][1]["type"], "unsupportedFilter", "{r:?}");
+    let r = call(
+        &h,
+        query("Email/query", json!({"header": ["X-Other", "a"]})),
+    )
+    .await;
+    assert_eq!(r[0][1]["type"], "unsupportedFilter", "{r:?}");
+}

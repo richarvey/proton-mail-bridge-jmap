@@ -30,14 +30,16 @@ async fn search_filters_and_snippets() {
     // Bodies appear once the background indexer has fetched them.
     let mut hits = 0;
     for _ in 0..100 {
-        let r = call(&h, q(json!({"body": "number 3"}))).await;
+        let r = call(&h, q(json!({"body": "number"}))).await;
         hits = r[0][1]["ids"].as_array().unwrap().len();
-        if hits == 1 {
+        if hits == 4 {
             break;
         }
         tokio::time::sleep(Duration::from_millis(200)).await;
     }
-    assert_eq!(hits, 1, "background indexing never covered the body");
+    assert_eq!(hits, 4, "background indexing never covered every body");
+    let r = call(&h, q(json!({"body": "number 3"}))).await;
+    assert_eq!(r[0][1]["ids"].as_array().unwrap().len(), 1);
 
     // Operators and text over all fields.
     let r = call(&h, q(json!({"operator": "AND", "conditions": [{"text": "number"}, {"operator": "NOT", "conditions": [{"subject": "Hello 0"}]}]}))).await;

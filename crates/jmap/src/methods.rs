@@ -5,7 +5,9 @@ use serde_json::{Map, Value};
 
 use crate::envelope::Ctx;
 use crate::error::{MResult, MethodError};
-use crate::{email_get, email_query, email_set, mailbox, mailbox_set, misc, submission};
+use crate::{
+    email_get, email_query, email_set, mailbox, mailbox_set, misc, submission, submission_query,
+};
 
 pub async fn call(ctx: &mut Ctx, name: &str, args: Map<String, Value>) -> MResult<Value> {
     if name == "Core/echo" {
@@ -42,7 +44,7 @@ pub async fn call(ctx: &mut Ctx, name: &str, args: Map<String, Value>) -> MResul
         "EmailSubmission/changes" => {
             misc::changes(ctx, args, pmbj_store::changes::kind::SUBMISSION, false)
         }
-        "EmailSubmission/query" => submission::query(ctx, args),
+        "EmailSubmission/query" => submission_query::query(ctx, args),
         "EmailSubmission/set" => submission::set(ctx, args).await,
         _ => Err(MethodError::new(
             "unknownMethod",

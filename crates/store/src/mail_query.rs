@@ -25,6 +25,8 @@ pub struct Condition {
     pub bcc: Option<String>,
     pub subject: Option<String>,
     pub body: Option<String>,
+    /// Text the Message-ID header must contain; empty matches any that has one.
+    pub message_id: Option<String>,
     pub thread_keyword: Option<(ThreadKw, String)>,
 }
 
@@ -159,6 +161,21 @@ fn cond_sql(c: &Condition, params: &mut Vec<Value>) -> String {
                     .replace('_', "\\_")
             )));
             parts.push(format!("{col} LIKE ?{} ESCAPE '\\'", params.len()));
+        }
+    }
+    if let Some(text) = &c.message_id {
+        let text = text.trim();
+        parts.push("e.external_id <> ''".into());
+        // Stored without its brackets; with both, it is one whole id.
+        if let Some(id) = text.strip_prefix('<').and_then(|t| t.strip_suffix('>')) {
+            params.push(Value::Text(id.to_owned()));
+            parts.push(format!("e.external_id = ?{}", params.len()));
+        } else {
+            params.push(Value::Text(text.to_owned()));
+            parts.push(format!(
+                "instr(lower('<' || e.external_id || '>'), lower(?{})) > 0",
+                params.len()
+            ));
         }
     }
     if let Some((mode, kw)) = &c.thread_keyword {

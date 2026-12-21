@@ -30,6 +30,22 @@ fn keyword(v: &Value, k: &str) -> MResult<String> {
     Ok(kw)
 }
 
+/// The `header` condition: `[name]` or `[name, text]`. Message-ID is the only
+/// header we store for every email, so it is the only one we can search.
+fn message_id_header(v: &Value) -> MResult<String> {
+    let list = v
+        .as_array()
+        .filter(|l| (1..=2).contains(&l.len()))
+        .ok_or_else(|| MethodError::invalid_arguments("header must be [name] or [name, text]"))?;
+    if !s(&list[0], "header")?.eq_ignore_ascii_case("message-id") {
+        return Err(MethodError::unsupported_filter(
+            "only the Message-ID header can be searched",
+        ));
+    }
+    list.get(1)
+        .map_or_else(|| Ok(String::new()), |t| s(t, "header"))
+}
+
 pub(crate) fn parse_filter(ctx: &Ctx, v: &Value) -> MResult<Filter> {
     let o = v
         .as_object()
@@ -80,6 +96,7 @@ pub(crate) fn parse_filter(ctx: &Ctx, v: &Value) -> MResult<Filter> {
             "bcc" => c.bcc = Some(s(v, k)?),
             "subject" => c.subject = Some(s(v, k)?),
             "body" => c.body = Some(s(v, k)?),
+            "header" => c.message_id = Some(message_id_header(v)?),
             other => {
                 return Err(MethodError::unsupported_filter(format!(
                     "filter {other} is not supported"
