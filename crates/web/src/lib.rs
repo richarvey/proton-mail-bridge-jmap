@@ -10,10 +10,14 @@ use pmbj_engine::Engine;
 use pmbj_store::Store;
 
 mod accounts;
+mod connect;
+mod dashboard;
 mod html;
+mod icons;
 mod pending;
 mod session;
 mod ui;
+mod words;
 
 const ADMIN_PW_KEY: &str = "admin.password";
 

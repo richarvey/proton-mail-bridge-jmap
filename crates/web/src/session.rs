@@ -158,7 +158,7 @@ impl FromRequestParts<WebState> for Local {
         } else {
             Err((
                 StatusCode::FORBIDDEN,
-                "The admin UI is only available from this machine (see --admin-remote).",
+                "For safety, this dashboard only opens on the computer running the bridge. To allow other devices, start it with --admin-remote.",
             )
                 .into_response())
         }

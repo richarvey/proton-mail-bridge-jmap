@@ -1,50 +1,104 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! The add-account flow: Proton password, then TOTP / mailbox password /
-//! human verification as Proton asks, then the client credentials.
+//! human verification as Proton asks. Ends at [`crate::connect`].
 
 use axum::extract::{Form, Path, State};
-use axum::http::StatusCode;
 use axum::response::{IntoResponse, Redirect, Response};
 use pmbj_engine::login::{LoginSession, LoginStep};
 use secrecy::SecretString;
 use serde::Deserialize;
 
-use crate::WebState;
-use crate::html::{csrf, esc, page};
+use crate::html::{Tone, back_link, csrf, esc, form_page, notice, problem, stale_form};
+use crate::icons::Icon;
 use crate::pending::{Pending, Step};
 use crate::session::Admin;
+use crate::words::{Friendly, sign_in_error};
+use crate::{WebState, connect};
 
 const PENDING_SECS: i64 = 15 * 60;
 
-fn error_page(a: &Admin, msg: &str) -> Response {
-    page(
-        "Add a Proton account",
+const TITLE: &str = "Add a Proton account";
+
+fn error_page(a: &Admin, f: &Friendly) -> Response {
+    let next = format!(
+        r#"<a class="button" href="/admin/accounts/new">Try again</a>{}"#,
+        back_link()
+    );
+    problem(
+        "That didn’t work this time",
         Some(&a.csrf),
-        &format!(
-            r#"<p class="error" role="alert">Error: {}</p><p><a href="/admin/accounts/new">Start again</a> · <a href="/admin">Back to accounts</a></p>"#,
-            esc(msg)
-        ),
+        f.message,
+        f.detail.as_deref(),
+        &next,
     )
+}
+
+fn expired(a: &Admin) -> Response {
+    error_page(
+        a,
+        &Friendly {
+            message: "This sign-in timed out, so we’ve cleared it to keep your account safe. You can start again whenever you’re ready.",
+            detail: None,
+        },
+    )
+}
+
+/// The three stages of adding an account; `now` counts from 0.
+pub fn progress(now: usize) -> String {
+    let stages = [
+        (Icon::Person, "Sign in"),
+        (Icon::Lock, "Confirm it’s you"),
+        (Icon::Device, "Connect your mail app"),
+    ];
+    let mut o = String::from(r#"<ol class="progress" aria-label="Set-up progress">"#);
+    for (i, (icon, name)) in stages.into_iter().enumerate() {
+        let icon = if i < now { Icon::Check } else { icon }.svg();
+        let current = if i == now {
+            r#" aria-current="step""#
+        } else {
+            ""
+        };
+        let done = if i < now {
+            r#"<span class="skip">, done</span>"#
+        } else {
+            ""
+        };
+        o.push_str(&format!(
+            "<li{current}>{icon}<span>{name}{done}</span></li>"
+        ));
+    }
+    o.push_str("</ol>");
+    o
 }
 
 pub async fn new_page(a: Admin) -> Response {
     let body = format!(
-        r#"<p>Sign in with the Proton account's own credentials. This program identifies itself to Proton as
-<code>{appver}</code>; it never impersonates an official Proton app.</p>
-<form method="post" action="/admin/accounts/new">{csrf}
+        r#"{progress}
+<p class="lead">Sign in with your usual Proton details and we’ll get your mail ready.</p>
+<form class="card" method="post" action="/admin/accounts/new">{csrf}
 <label for="username">Proton username or email</label>
-<input id="username" name="username" type="text" autocomplete="username" required>
+<input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
 <label for="password">Proton password</label>
-<input id="password" name="password" type="password" autocomplete="current-password" required>
-<label for="token_name">Name for the first client token</label>
-<input id="token_name" name="token_name" type="text" value="default" required maxlength="100" aria-describedby="tn-hint">
-<p id="tn-hint" class="hint">For example the device or mail client that will use it.</p>
+<input id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="pw-hint">
+<p id="pw-hint" class="hint">We use this to sign in and unlock your mail. The password itself isn’t saved.</p>
+<label for="token_name">Which device or mail app is this for?</label>
+<input id="token_name" name="token_name" type="text" value="My mail app" required maxlength="100" aria-describedby="tn-hint">
+<p id="tn-hint" class="hint">Just a name to help you recognise it later, such as “Laptop”.</p>
 <button type="submit">Continue</button>
-</form>"#,
-        appver = esc(&pmbj_common::default_app_version()),
+<p class="hint">Signing in can take a few moments.</p>
+</form>
+{notice}"#,
+        progress = progress(0),
         csrf = csrf(&a.csrf),
+        notice = notice(
+            Tone::Info,
+            &format!(
+                "<p>Proton may show this sign-in as “Unknown application”. That’s this bridge: it’s an independent project, and it introduces itself to Proton as <code>{}</code>.</p>",
+                esc(&pmbj_common::default_app_version())
+            )
+        ),
     );
-    page("Add a Proton account", Some(&a.csrf), &body)
+    form_page(TITLE, Some(&a.csrf), &body)
 }
 
 #[derive(Deserialize)]
@@ -71,7 +125,7 @@ async fn advance(
     match result {
         Ok(LoginStep::Done { account, token }) => {
             let _ = st.engine.reconcile().await;
-            credentials_page(a, st, &account.id, &token)
+            connect::page(a, st, &account.id, &token, true)
         }
         Ok(LoginStep::NeedTotp) => {
             p.step = Step::Totp;
@@ -88,11 +142,8 @@ async fn advance(
             p.session = None;
             park(a, st, p)
         }
-        Err(pmbj_engine::Error::Proton(pmbj_proton::Error::HumanVerification(_))) => error_page(
-            a,
-            "Proton still requires human verification; stopping. Try again later.",
-        ),
-        Err(e) => error_page(a, &e.to_string()),
+        // Includes a second verification request: we stop rather than loop.
+        Err(e) => error_page(a, &sign_in_error(&e)),
     }
 }
 
@@ -123,7 +174,7 @@ fn take(a: &Admin, st: &WebState, pid: &str) -> Option<Pending> {
 
 pub async fn start(a: Admin, State(st): State<WebState>, Form(f): Form<StartForm>) -> Response {
     if !a.check_csrf(&f.csrf) {
-        return (StatusCode::FORBIDDEN, "bad form token").into_response();
+        return stale_form();
     }
     let password = SecretString::from(f.password);
     let p = Pending {
@@ -158,43 +209,58 @@ pub async fn start(a: Admin, State(st): State<WebState>, Form(f): Form<StartForm
 
 pub async fn step_page(a: Admin, State(st): State<WebState>, Path(pid): Path<String>) -> Response {
     let Some(p) = take(&a, &st, &pid) else {
-        return error_page(&a, "this sign-in has expired");
+        return expired(&a);
     };
     let form = |inner: &str| {
         format!(
-            r#"<form method="post" action="/admin/accounts/step/{}">{}{inner}</form>"#,
+            r#"<form class="card" method="post" action="/admin/accounts/step/{}">{}{inner}</form>"#,
             esc(&pid),
             csrf(&a.csrf)
         )
     };
-    let body = match &p.step {
-        Step::Totp => form(
-            r#"<label for="code">Two-factor code</label>
-<input id="code" name="value" type="text" inputmode="numeric" autocomplete="one-time-code" required>
-<button type="submit">Verify</button>"#,
-        ),
-        Step::MailboxPassword => form(
-            r#"<p>This account uses a separate mailbox password to unlock its keys.</p>
-<label for="mbp">Mailbox password</label>
-<input id="mbp" name="value" type="password" autocomplete="current-password" required>
-<button type="submit">Unlock</button>"#,
-        ),
-        Step::HumanVerification(hv) => format!(
-            r#"<p>Proton is asking for human verification ({methods}). This program will not attempt it for you.</p>
-<p><a href="{url}" target="_blank" rel="noopener noreferrer">Open Proton's verification page (opens in a new tab)</a> and complete it there.</p>
-{form}"#,
-            methods = esc(&hv.human_verification_methods.join(", ")),
-            url = esc(&hv.verify_url()),
-            form = form(
-                r#"<input type="hidden" name="value" value="done"><button type="submit">I have completed verification</button>"#
+    let (title, body) = match &p.step {
+        Step::Totp => (
+            "Enter your two-factor code",
+            form(
+                r#"<label for="code">Code from your authenticator app</label>
+<input id="code" name="value" type="text" inputmode="numeric" autocomplete="one-time-code" required aria-describedby="code-hint">
+<p id="code-hint" class="hint">Codes change every 30 seconds. If yours is about to run out, wait for the next one.</p>
+<button type="submit">Continue</button>"#,
             ),
         ),
+        Step::MailboxPassword => (
+            "Unlock your mailbox",
+            form(
+                r#"<p>Your account has a second password that protects your messages. Enter it here so your mail app can read them.</p>
+<label for="mbp">Mailbox password</label>
+<input id="mbp" name="value" type="password" autocomplete="current-password" required aria-describedby="mbp-hint">
+<p id="mbp-hint" class="hint">Proton also calls this your second password. The password itself isn’t saved.</p>
+<button type="submit">Unlock</button>"#,
+            ),
+        ),
+        Step::HumanVerification(hv) => (
+            "A quick check from Proton",
+            form(&format!(
+                r#"<p>Proton would like to make sure there’s a real person signing in. This is a routine check, and it’s one for you to complete on Proton’s own page.</p>
+<ol>
+<li>Open Proton’s page using the button below.</li>
+<li>Follow the steps there.</li>
+<li>Come back to this tab and choose “I’ve finished”.</li>
+</ol>
+<input type="hidden" name="value" value="done">
+<div class="actions"><a class="button" href="{url}" target="_blank" rel="noopener noreferrer">{icon}Open Proton’s page<span class="skip"> (opens in a new tab)</span></a>
+<button class="secondary" type="submit">I’ve finished</button></div>"#,
+                url = esc(&hv.verify_url()),
+                icon = Icon::External.svg(),
+            )),
+        ),
     };
+    let body = format!("{}{body}", progress(1));
     // Put it back for the POST.
     if let Ok(mut m) = st.sessions.pending.lock() {
         m.insert(pid, p);
     }
-    page("Add a Proton account", Some(&a.csrf), &body)
+    form_page(title, Some(&a.csrf), &body)
 }
 
 #[derive(Deserialize)]
@@ -210,15 +276,15 @@ pub async fn step(
     Form(f): Form<StepForm>,
 ) -> Response {
     if !a.check_csrf(&f.csrf) {
-        return (StatusCode::FORBIDDEN, "bad form token").into_response();
+        return stale_form();
     }
     let Some(mut p) = take(&a, &st, &pid) else {
-        return error_page(&a, "this sign-in has expired");
+        return expired(&a);
     };
     match std::mem::replace(&mut p.step, Step::Totp) {
         Step::Totp => {
             let Some(mut s) = p.session.take() else {
-                return error_page(&a, "sign-in state lost");
+                return expired(&a);
             };
             let r = s.totp(&f.value).await;
             p.session = Some(s);
@@ -226,7 +292,7 @@ pub async fn step(
         }
         Step::MailboxPassword => {
             let Some(mut s) = p.session.take() else {
-                return error_page(&a, "sign-in state lost");
+                return expired(&a);
             };
             let r = s.mailbox_password(SecretString::from(f.value)).await;
             p.session = Some(s);
@@ -251,28 +317,4 @@ pub async fn step(
             }
         }
     }
-}
-
-/// Shows a freshly created token once, with client set-up snippets.
-pub fn credentials_page(a: &Admin, st: &WebState, account_id: &str, token: &str) -> Response {
-    let email = st
-        .engine
-        .store()
-        .account(account_id)
-        .map(|a| a.email)
-        .unwrap_or_default();
-    let body = format!(
-        r#"<div class="ok" role="status"><p>Client credentials for <strong>{email}</strong>. This token is shown only once: copy it into your mail client now.</p></div>
-<label for="tok">Token</label>
-<pre id="tok">{token}</pre>
-<h3>aerc (accounts.conf)</h3>
-<pre>source   = jmap+oauthbearer://:{token}@127.0.0.1:8443/.well-known/jmap
-outgoing = jmap://</pre>
-<p class="hint">Change the host and port to match your server. aerc needs HTTPS: trust the certificate from
-<a href="/admin/cert.pem">Download TLS certificate</a>, for example with <code>SSL_CERT_FILE</code>.</p>
-<p><a class="button" href="/admin">Back to accounts</a></p>"#,
-        email = esc(&email),
-        token = esc(token),
-    );
-    page("Client credentials", Some(&a.csrf), &body)
 }

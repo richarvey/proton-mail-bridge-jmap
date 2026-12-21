@@ -77,7 +77,7 @@ async fn admin_flow() {
         .send()
         .await
         .unwrap();
-    assert!(r.text().await.unwrap().contains("not correct"));
+    assert!(r.text().await.unwrap().contains("didn’t match"));
     let r = c
         .post(format!("{base}/admin/login"))
         .form(&[("password", "correct horse battery")])
@@ -117,7 +117,7 @@ async fn admin_flow() {
         .unwrap();
     let html = r.text().await.unwrap();
     assert!(
-        html.contains("Client credentials for") && html.contains("pmbj_"),
+        html.contains("Connect your mail app") && html.contains("pmbj_"),
         "{html}"
     );
     assert!(html.contains("jmap+oauthbearer://"));
