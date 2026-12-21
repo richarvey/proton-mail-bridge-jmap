@@ -11,29 +11,32 @@ pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Statement shown wherever the project identifies itself.
 pub const UNOFFICIAL_NOTICE: &str = "Unofficial. Not affiliated with or endorsed by Proton AG.";
 
-/// Operating-system label in the form Proton clients use (`linux`, `macos`, `windows`).
-#[must_use]
-pub fn api_os() -> &'static str {
-    match std::env::consts::OS {
-        "macos" => "macos",
-        "windows" => "windows",
-        _ => "linux",
-    }
-}
+/// Project identifier in the app-version header: lowercase letters and
+/// underscores, as Proton's external-client rules require.
+pub const APP_ID: &str = "proton_mail_bridge_jmap";
 
-/// Default `x-pm-appversion`: `<os>-proton-mail-bridge-jmap@<version>`.
-/// It names this project; it never impersonates an official Proton app.
+/// Release channel in the app-version header: `stable`, `beta` or `alpha`.
+pub const APP_CHANNEL: &str = "alpha";
+
+/// Public home of the project, given to Proton in the User-Agent.
+pub const PROJECT_URL: &str = "https://github.com/richarvey/proton-mail-bridge-jmap";
+
+/// Default `x-pm-appversion`: `external-mail-proton_mail_bridge_jmap@<version>-<channel>`.
+///
+/// Follows Proton's rule for third-party clients,
+/// `external-<product>-<name>@<semver>-<channel>` (Proton Drive SDK README,
+/// "Operational requirements"). It names this project and never
+/// impersonates an official Proton app. Accepted by the live API
+/// on 2026-12-21; the old `<os>-<app>@<semver>` form got code 2064.
 #[must_use]
 pub fn default_app_version() -> String {
-    format!("{}-{}@{}", api_os(), APP_NAME, APP_VERSION)
+    format!("external-mail-{APP_ID}@{APP_VERSION}-{APP_CHANNEL}")
 }
 
 /// User-Agent for requests to Proton.
 #[must_use]
 pub fn user_agent() -> String {
-    format!(
-        "{APP_NAME}/{APP_VERSION} (unofficial; +https://code.squarecows.com/ric_harvey/proton-mail-bridge-jmap)"
-    )
+    format!("{APP_NAME}/{APP_VERSION} (unofficial; +{PROJECT_URL})")
 }
 
 #[cfg(test)]
@@ -41,9 +44,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn app_version_names_this_project() {
+    fn app_version_follows_external_client_shape() {
         let v = default_app_version();
-        assert!(v.contains("-proton-mail-bridge-jmap@"));
-        assert!(!v.contains("bridge@") || v.contains("jmap@"));
+        assert_eq!(
+            v,
+            format!("external-mail-proton_mail_bridge_jmap@{APP_VERSION}-alpha")
+        );
+        let (name, rest) = v.split_once('@').expect("has @");
+        assert!(name.starts_with("external-mail-"));
+        let id = &name["external-mail-".len()..];
+        assert!(id.chars().all(|c| c.is_ascii_lowercase() || c == '_'));
+        assert_eq!(id, APP_NAME.replace('-', "_"));
+        assert!(["stable", "beta", "alpha"].contains(&rest.rsplit('-').next().unwrap_or("")));
     }
 }

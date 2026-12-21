@@ -61,14 +61,14 @@ is plain HTTP, not TLS.
 
 Every request needs an `x-pm-appversion` header. Without it the server
 returns `400 {"Code":5001}`. While no minimum version is configured, any
-non-empty value is accepted, for example
-`linux-proton-mail-bridge-jmap@0.1.0`.
+non-empty value is accepted, for example our default,
+`external-mail-proton_mail_bridge_jmap@0.1.0-alpha`.
 
 Example:
 
 ```sh
 curl -s -X POST http://127.0.0.1:18080/auth/v4/info \
-  -H 'x-pm-appversion: linux-proton-mail-bridge-jmap@0.1.0' \
+  -H 'x-pm-appversion: external-mail-proton_mail_bridge_jmap@0.1.0-alpha' \
   -H 'Content-Type: application/json' \
   -d '{"Username":"alice"}'
 # {"Version":4,"Modulus":"-----BEGIN PGP SIGNED MESSAGE-----...","ServerEphemeral":"...",
@@ -119,10 +119,9 @@ All bodies are JSON, and unknown fields are rejected. Errors return
 
 - `min_app_version` calls `SetMinAppVersion`. An empty string clears it.
   **The fake server parses `x-pm-appversion` by splitting on `_` and
-  semver-parsing the second part.** Once a minimum is set,
-  `linux-proton-mail-bridge-jmap@0.1.0` is **rejected** (`400`,
-  `Code 5003`), but `linux-proton-mail-bridge-jmap_0.1.0` is checked
-  against the minimum. Use this to test the "app too old" path.
+  semver-parsing the second part.** Once a minimum is set, our default
+  (which contains underscores) is **rejected** (`400`, `Code 5003`), but
+  `app_0.1.0` is checked against the minimum. Use this to test the "app too old" path.
 - `auth_life_secs` calls `SetAuthLife` (the default is 1 hour). The server
   checks token age on every request against the current value, so the
   change also applies to existing sessions. Expired tokens get a 401, which

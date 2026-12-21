@@ -6,7 +6,7 @@ Phase 0 · 2026-12-14
 
 | # | Risk | Likelihood / impact | Mitigation |
 |---|---|---|---|
-| R1 | **Proton rejects our honest `x-pm-appversion`** (5003, or 5001 if malformed). **Happened, 2026-12-16:** the live API answers `linux-proton-mail-bridge-jmap@0.1.0` with HTTP 400, code 2064 "Invalid section name", even on the unauthenticated `/tests/ping`. The same ping without the header returns 1000. Login is blocked. Proton clients use `<os>-<app>@<semver>` with app names Proton knows; nothing in the sources shows whether unknown names are accepted. | Medium / **project-blocking** | First real-account check in Phase 1, with your credentials via env vars: one `POST /auth/v4/info` call. If rejected: stop and report, no workaround (brief). |
+| R1 | **Proton rejects our honest `x-pm-appversion`** (5003, or 5001 if malformed). **Happened, 2026-12-16:** the live API answers `linux-proton-mail-bridge-jmap@0.1.0` with HTTP 400, code 2064 "Invalid section name", even on the unauthenticated `/tests/ping`. The same ping without the header returns 1000. **Resolved 2026-12-21:** Proton's documented external-client shape (`external-mail-proton_mail_bridge_jmap@0.1.0-alpha`) is accepted and is now the default. Proton clients use `<os>-<app>@<semver>` with app names Proton knows; nothing in the sources shows whether unknown names are accepted. | Medium / **project-blocking** | First real-account check in Phase 1, with your credentials via env vars: one `POST /auth/v4/info` call. If rejected: stop and report, no workaround (brief). |
 | R2 | Proton changes or tightens API access for third-party clients, or rate-limits sync. | Medium / high | Conservative concurrency (4), honour `Retry-After`, metadata-only initial sync, bodies on demand. |
 | R3 | proton-crypto-rs is "not vetted for use outside Proton", takes no contributions, and the crates.io release lags git by one minor. | Medium / medium | Pin exact versions; our own round-trip tests for unlock, decrypt and package building; deliberate upgrades. |
 | R4 | SQLCipher with vendored OpenSSL doesn't build statically for musl. | Retired | Spike passed on aarch64 musl (SQLCipher 4.21, FTS5, encrypted file header); Docker release build is static. x86_64 to be confirmed in CI. |
@@ -81,9 +81,11 @@ Phase 0 · 2026-12-14
 
 ## Status after the build (2026-12-14)
 
-- **R1 has happened (2026-12-16).** Proton refuses our honest app version
-  with code 2064 "Invalid section name", so login is blocked. Per the brief
-  we stop and report; the app now shows this as an app-version rejection.
+- **R1 resolved (2026-12-21).** Our first string got code 2064 on
+  2026-12-16. Proton's Drive SDK documents the shape for third-party clients,
+  `external-<product>-<name>@<semver>-<channel>`, and the live API accepts
+  `external-mail-proton_mail_bridge_jmap@0.1.0-alpha` (1000 on `/tests/ping`).
+  That is now the default. Still to confirm: a real login.
 - **R5:** package construction is verified by a crypto round trip between two
   fake accounts and by real delivery of Internal-scheme sends. External
   schemes (PGP/MIME, PGP/Inline, Clear, ClearMIME) are built as go-proton-api
