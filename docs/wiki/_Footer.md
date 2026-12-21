@@ -1,0 +1,1 @@
+Unofficial. Not made or endorsed by Proton AG. · [Repository](https://github.com/richarvey/proton-mail-bridge-jmap) · [Privacy policy](https://github.com/richarvey/proton-mail-bridge-jmap/blob/main/PRIVACY.md) · These pages are edited in [`docs/wiki`](https://github.com/richarvey/proton-mail-bridge-jmap/tree/main/docs/wiki).

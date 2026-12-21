@@ -48,9 +48,9 @@
   <launchable type="desktop-id">com.squarecows.ProtonMailBridgeJMAP.desktop</launchable>
   <url type="homepage">https://github.com/richarvey/proton-mail-bridge-jmap</url>
   <url type="bugtracker">https://github.com/richarvey/proton-mail-bridge-jmap/issues</url>
-  <url type="help">https://github.com/richarvey/proton-mail-bridge-jmap#connect-a-mail-app</url>
+  <url type="help">https://github.com/richarvey/proton-mail-bridge-jmap/wiki/Connect-a-mail-app</url>
   <url type="vcs-browser">https://github.com/richarvey/proton-mail-bridge-jmap</url>
-  <url type="contribute">https://github.com/richarvey/proton-mail-bridge-jmap#development</url>
+  <url type="contribute">https://github.com/richarvey/proton-mail-bridge-jmap/wiki/Development</url>
   <categories>
     <category>Network</category>
     <category>Email</category>
