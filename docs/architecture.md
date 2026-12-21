@@ -308,9 +308,10 @@ HTTP client and rate limiter.
   third-party clients, `external-<product>-<name>@<semver>-<channel>` with the
   name in lowercase and underscores (Proton Drive SDK README, "Operational
   requirements"; Proton forbids clients that masquerade as first-party apps).
-  The live API accepted it on 2026-12-21. The earlier `<os>-<app>@<semver>`
-  form got 400/2064 "Invalid section name". It never claims to be `bridge`,
-  `web-mail` or any other official app. **5001/5003/2064 → stop and report; no
+  The earlier `<os>-<app>@<semver>` form got 400/2064 "Invalid section name".
+  This one passes `/tests/ping` but real endpoints answer 400/5002 "Invalid
+  app version" (2026-12-21), so login is still blocked (risks R1). It never claims to be `bridge`,
+  `web-mail` or any other official app. **5001/5002/5003/2064 → stop and report; no
   fallback string.**
 - User-Agent: `proton-mail-bridge-jmap/<version> (unofficial; +<repo URL>)`.
 - Human verification (9001), decided 2026-12-14: the CLI and admin UI print

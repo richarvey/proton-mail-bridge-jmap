@@ -26,8 +26,8 @@ pub const PROJECT_URL: &str = "https://github.com/richarvey/proton-mail-bridge-j
 /// Follows Proton's rule for third-party clients,
 /// `external-<product>-<name>@<semver>-<channel>` (Proton Drive SDK README,
 /// "Operational requirements"). It names this project and never
-/// impersonates an official Proton app. Accepted by the live API
-/// on 2026-12-21; the old `<os>-<app>@<semver>` form got code 2064.
+/// impersonates an official Proton app. On 2026-12-21 the live API passed it
+/// on `/tests/ping` but answered 5002 elsewhere; see docs/risks.md R1.
 #[must_use]
 pub fn default_app_version() -> String {
     format!("external-mail-{APP_ID}@{APP_VERSION}-{APP_CHANNEL}")

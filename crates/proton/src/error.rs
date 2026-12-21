@@ -12,6 +12,9 @@ pub mod code {
     /// an `x-pm-appversion` whose app ("section") name it doesn't know.
     pub const APP_VERSION_SECTION_INVALID: i64 = 2064;
     pub const APP_VERSION_MISSING: i64 = 5001;
+    /// Not in go-proton-api. Observed 2026-12-21 on every endpoint past
+    /// `/tests/ping` for `external-mail-…` app versions: "Invalid app version".
+    pub const APP_VERSION_INVALID: i64 = 5002;
     pub const APP_VERSION_BAD: i64 = 5003;
     pub const PASSWORD_WRONG: i64 = 8002;
     pub const HUMAN_VERIFICATION_REQUIRED: i64 = 9001;
