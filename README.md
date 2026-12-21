@@ -1,6 +1,13 @@
 <div align="center">
 
-<img src="crates/web/static/icon.svg" width="88" alt="">
+<img src="crates/web/static/icon.svg" width="112" alt="">
+
+[![Release build](https://github.com/richarvey/proton-mail-bridge-jmap/actions/workflows/release.yml/badge.svg)](https://github.com/richarvey/proton-mail-bridge-jmap/actions/workflows/release.yml)
+[![Licence: AGPL-3.0-or-later](https://img.shields.io/badge/licence-AGPL--3.0--or--later-5b34da)](LICENSE)
+[![Rust 1.100 or later](https://img.shields.io/badge/rust-1.100%2B-b7410e?logo=rust)](Cargo.toml)
+[![JMAP: RFC 8620 and RFC 8621](https://img.shields.io/badge/JMAP-RFC%208620%20%7C%208621-0b7285)](https://jmap.io)
+[![Platforms: macOS, Windows, Linux and Docker](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Docker-495057)](#install)
+[![Unofficial: not made by Proton](https://img.shields.io/badge/unofficial-not%20made%20by%20Proton-9a6700)](#read-this-first-the-security-model)
 
 # proton-mail-bridge-jmap
 
@@ -8,9 +15,6 @@
 
 An unofficial, self-hosted bridge: one Rust program, one encrypted database,
 nothing else to run.
-
-[![Release build](https://github.com/richarvey/proton-mail-bridge-jmap/actions/workflows/release.yml/badge.svg)](https://github.com/richarvey/proton-mail-bridge-jmap/actions/workflows/release.yml)
-[![Licence: AGPL-3.0-or-later](https://img.shields.io/badge/licence-AGPL--3.0--or--later-5b34da)](LICENSE)
 
 [Install](#install) · [Connect a mail app](#connect-a-mail-app) · [Security](#read-this-first-the-security-model) · [CLI](#cli) · [Limitations](#limitations)
 
