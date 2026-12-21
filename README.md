@@ -16,7 +16,7 @@
 An unofficial, self-hosted bridge: one Rust program, one encrypted database,
 nothing else to run.
 
-[Install](#install) · [Connect a mail app](#connect-a-mail-app) · [Security](#read-this-first-the-security-model) · [CLI](#cli) · [Code signing](#code-signing-policy) · [Limitations](#limitations)
+[Install](#install) · [Connect a mail app](#connect-a-mail-app) · [Security](#read-this-first-the-security-model) · [CLI](#cli) · [Privacy](PRIVACY.md) · [Code signing](#code-signing-policy) · [Limitations](#limitations)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
@@ -311,15 +311,15 @@ certificate by [SignPath Foundation](https://signpath.org).
   its [release workflow](.github/workflows/release.yml) on GitHub's own runners
 - **Privacy:** this program will not transfer any information to other
   networked systems unless specifically requested by the user or the person
-  installing or operating it. It talks to Proton for the accounts you add; see
-  [Privacy](#privacy).
+  installing or operating it. It talks to Proton for the accounts you add; see the
+  [privacy policy](PRIVACY.md).
 
 ## Privacy
 
-The bridge talks to Proton's API for the accounts you add, and to nothing else:
-no telemetry, no update check. Mail stays in the encrypted database on your
-machine and is served only to clients that hold a token you created. Proton's
-own [privacy policy](https://proton.me/legal/privacy) covers your account.
+The bridge talks to Proton for the accounts you add, and to nobody else. There
+is no telemetry and no update check, and the maintainers receive nothing from
+it. The full [privacy policy](PRIVACY.md) covers what goes to Proton, what is
+kept on your computer and how to delete it.
 
 ## Uninstalling
 

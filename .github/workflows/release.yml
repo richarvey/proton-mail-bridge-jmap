@@ -182,7 +182,7 @@ jobs:
           fi
           name="proton-mail-bridge-jmap-$VERSION-windows-x64"
           mkdir -p "dist/windows/$name"
-          cp "$exes"/*.exe LICENSE NOTICE packaging/windows/README.md "dist/windows/$name/"
+          cp "$exes"/*.exe LICENSE NOTICE PRIVACY.md packaging/windows/README.md "dist/windows/$name/"
           cd dist/windows
           7z a -tzip -bso0 "$name.zip" "$name"
           sha256sum "$name.zip" > "$name.zip.sha256"
@@ -208,7 +208,7 @@ jobs:
           name="proton-mail-bridge-jmap-$version-linux-amd64"
           mkdir -p "dist/linux/$name"
           cp target/release/proton-mail-bridge-jmap-desktop target/release/proton-mail-bridge-jmap \
-            LICENSE NOTICE packaging/linux/proton-mail-bridge-jmap-desktop.desktop "dist/linux/$name/"
+            LICENSE NOTICE PRIVACY.md packaging/linux/proton-mail-bridge-jmap-desktop.desktop "dist/linux/$name/"
           tar -C dist/linux -czf "dist/linux/$name.tar.gz" "$name"
           rm -rf "dist/linux/$name"
           (cd dist/linux && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")

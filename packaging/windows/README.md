@@ -30,7 +30,7 @@ in the folder that opens.
 
 The bridge talks to Proton's servers for the accounts you add, and to nothing
 else. It has no telemetry and no update check. Mail programs you connect to it
-have their own privacy policies.
+have their own privacy policies. The full policy is in `PRIVACY.md`.
 
 ## Building
 
