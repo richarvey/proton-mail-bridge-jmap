@@ -86,13 +86,24 @@ The policy is already in the README, under "Code signing policy", with a note
 that builds are not signed yet. Once a signed release is out, remove that
 note, and add the policy (or a link to it) to each release's notes.
 
+## The DMG window
+
+`packaging/macos/dmg-settings.py` lays it out and `dmg-background.svg` is the
+picture behind it, rendered to `dmg-background.png` and `@2x.png`. `AppIcon.icns`
+is `crates/web/static/icon.svg` at every size macOS asks for.
+
 ## Homebrew
 
-`packaging/homebrew/proton-mail-bridge-jmap.rb` is the cask for
-`richarvey/homebrew-tap`. After publishing a release, copy it to
-`Casks/proton-mail-bridge-jmap.rb` in the tap with `version` and `sha256`
-(from the `.dmg.sha256`) filled in. The release must be public for Homebrew
-to download it.
+The cask lives in `richarvey/homebrew-tap`, beside OmniMem's. After publishing
+a release, with that repository checked out:
+
+```sh
+packaging/homebrew/update-tap.sh ../homebrew-tap
+```
+
+It fills in `packaging/homebrew/proton-mail-bridge-jmap.rb` from the released
+DMG; check, commit and push the tap. Once the app is signed and notarised,
+take the "Open Anyway" caveat out of the cask.
 
 ## Flatpak
 

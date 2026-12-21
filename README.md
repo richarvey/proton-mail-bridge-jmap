@@ -114,10 +114,17 @@ or build it yourself. Each download has a `.sha256` file to check it against.
 > Security and choose Open Anyway. On Windows, choose More info → Run anyway.
 > Only do this for files you downloaded from the releases page above.
 
-To install the Linux Flatpak:
+On macOS you can use [Homebrew](https://brew.sh) instead, which also puts the
+command-line tool on your PATH:
 
 ```sh
-flatpak install --user ./proton-mail-bridge-jmap-0.1.0-linux-amd64.flatpak
+brew install --cask richarvey/tap/proton-mail-bridge-jmap
+```
+
+To install the Linux Flatpak you downloaded:
+
+```sh
+flatpak install --user ./proton-mail-bridge-jmap-*-linux-amd64.flatpak
 ```
 
 ### Desktop app
