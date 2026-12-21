@@ -87,6 +87,20 @@ Phase 0 · 2026-12-14
   version", with or without a channel. Proton documents the `external-` shape
   only for Drive, so Mail may simply not admit external clients yet (an
   inference). Login is blocked; we stop and report and wait for Proton.
+  Probes on 2026-12-21 (no account; `/tests/ping`, then `/auth/v4/modulus`):
+
+  | `x-pm-appversion` | Ping | Login |
+  |---|---|---|
+  | `linux-proton-mail-bridge-jmap@0.1.0` | 2064 Invalid section name | 2064 |
+  | `linux-jmap_bridge@0.1.0` | 2064 Product `jmap_bridge` is not valid | 2064 |
+  | `external-mail-linux-jmap_bridge@0.1.0` (hyphen in name) | 2064 | 2064 |
+  | `external-mail-proton_mail_bridge_jmap@0.1.0` (`-alpha`, `-stable` or none) | 1000 | 5002 Invalid app version |
+  | `external-mail-linux_jmap_bridge@0.1.0` | 1000 | 5002 |
+  | `external-mail-proton_mail_bridge_jmap@1.0.0-alpha` and `@1.0.0` | 1000 | 5002 |
+
+  So the `<os>-<product>` form only accepts Proton's own product names; the
+  `external-` name must use underscores only; and neither the name, the
+  version nor the channel changes the 5002. Asked Proton support.
 - **R5:** package construction is verified by a crypto round trip between two
   fake accounts and by real delivery of Internal-scheme sends. External
   schemes (PGP/MIME, PGP/Inline, Clear, ClearMIME) are built as go-proton-api
