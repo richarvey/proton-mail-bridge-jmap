@@ -97,9 +97,9 @@ nothing else to run.
 
 ## Install
 
-There is no published release yet. Until there is, build it yourself as below;
-finished packages will appear on the
-[releases page](https://github.com/richarvey/proton-mail-bridge-jmap/releases).
+Download the latest version from the
+[releases page](https://github.com/richarvey/proton-mail-bridge-jmap/releases/latest),
+or build it yourself. Each download has a `.sha256` file to check it against.
 
 | | Package | Build it yourself |
 |---|---|---|
@@ -107,6 +107,18 @@ finished packages will appear on the
 | **Windows** | Zip of the tray app and CLI | [packaging/windows](packaging/windows/README.md) |
 | **Linux** | Flatpak, or a tarball | `packaging/flatpak/build.sh` |
 | **Server** | – | [Command line](#on-the-command-line) or [Docker](#with-docker) |
+
+> [!NOTE]
+> **The macOS and Windows apps are not signed yet**, so your system will warn
+> you the first time you open them. On macOS, go to System Settings → Privacy &
+> Security and choose Open Anyway. On Windows, choose More info → Run anyway.
+> Only do this for files you downloaded from the releases page above.
+
+To install the Linux Flatpak:
+
+```sh
+flatpak install --user ./proton-mail-bridge-jmap-0.1.0-linux-amd64.flatpak
+```
 
 ### Desktop app
 
