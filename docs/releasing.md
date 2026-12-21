@@ -64,7 +64,7 @@ names "SignPath Foundation" as the publisher. Its terms
   `packaging/windows/README.md`, which ships in the zip);
 - a **Code signing policy** on the home page (README), on release pages too, with the team's roles
   and the sentence "Free code signing provided by SignPath.io, certificate by
-  SignPath Foundation" (add it once accepted: the draft is below);
+  SignPath Foundation" (in the README already);
 - MFA on GitHub and SignPath for everyone on the team, and a person to
   approve each signing request.
 
@@ -82,19 +82,9 @@ Then:
 The workflow then uploads the two exes, waits (up to two hours) for the
 request to be approved, checks both signatures and zips the signed exes.
 
-Draft README section, for when SignPath has accepted the project:
-
-> ## Code signing policy
->
-> Free code signing provided by [SignPath.io](https://about.signpath.io),
-> certificate by [SignPath Foundation](https://signpath.org).
->
-> Committers and reviewers: [the maintainers](https://github.com/richarvey/proton-mail-bridge-jmap/graphs/contributors).
-> Approvers: the repository owner.
->
-> Privacy: this program will not transfer any information to other networked
-> systems unless specifically requested by the user or the person installing
-> or operating it. (It talks to Proton's API for the accounts you add.)
+The policy is already in the README, under "Code signing policy", with a note
+that builds are not signed yet. Once a signed release is out, remove that
+note, and add the policy (or a link to it) to each release's notes.
 
 ## Homebrew
 

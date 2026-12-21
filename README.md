@@ -16,7 +16,7 @@
 An unofficial, self-hosted bridge: one Rust program, one encrypted database,
 nothing else to run.
 
-[Install](#install) · [Connect a mail app](#connect-a-mail-app) · [Security](#read-this-first-the-security-model) · [CLI](#cli) · [Limitations](#limitations)
+[Install](#install) · [Connect a mail app](#connect-a-mail-app) · [Security](#read-this-first-the-security-model) · [CLI](#cli) · [Code signing](#code-signing-policy) · [Limitations](#limitations)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
@@ -294,6 +294,25 @@ blob upload/download and EventSource push.
 - Split address mode (one JMAP account per Proton address) is not supported.
 - The desktop app has been run and tested on Linux only. The macOS and Windows
   builds use the same code with each platform's native tray, but have not been run yet.
+
+## Code signing policy
+
+> **Status:** Windows builds are **not signed yet**. We plan to apply to
+> SignPath Foundation, and the policy below takes effect once the project is
+> accepted. Until then, Windows may warn you the first time you run the app.
+
+Free code signing provided by [SignPath.io](https://about.signpath.io),
+certificate by [SignPath Foundation](https://signpath.org).
+
+- **Committers and reviewers:** [the maintainers](https://github.com/richarvey/proton-mail-bridge-jmap/graphs/contributors)
+- **Approvers:** [the repository owner](https://github.com/richarvey), who
+  approves every signing request by hand
+- **What is signed:** only the Windows programs built from this repository by
+  its [release workflow](.github/workflows/release.yml) on GitHub's own runners
+- **Privacy:** this program will not transfer any information to other
+  networked systems unless specifically requested by the user or the person
+  installing or operating it. It talks to Proton for the accounts you add; see
+  [Privacy](#privacy).
 
 ## Privacy
 
