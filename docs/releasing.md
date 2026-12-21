@@ -58,7 +58,11 @@ names "SignPath Foundation" as the publisher. Its terms
   runners, as `release.yml` does;
 - the project **already released** in the form to be signed (an unsigned
   release first);
-- a **Code signing policy** on the home page (README), with the team's roles
+- a "certain verifiable reputation" for the project (no number is published,
+  and acceptance is at SignPath's discretion);
+- uninstall instructions and a privacy statement (README, and
+  `packaging/windows/README.md`, which ships in the zip);
+- a **Code signing policy** on the home page (README), on release pages too, with the team's roles
   and the sentence "Free code signing provided by SignPath.io, certificate by
   SignPath Foundation" (add it once accepted: the draft is below);
 - MFA on GitHub and SignPath for everyone on the team, and a person to

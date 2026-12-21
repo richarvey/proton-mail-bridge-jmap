@@ -208,6 +208,24 @@ blob upload/download and EventSource push.
 - The desktop app has been run and tested on Linux only. The macOS and Windows
   builds use the same code with each platform's native tray, but have not been run yet.
 
+## Privacy
+
+The bridge talks to Proton's API for the accounts you add, and to nothing else:
+no telemetry, no update check. Mail stays in the encrypted database on your
+machine and is served only to clients that hold a token you created. Proton's
+own [privacy policy](https://proton.me/legal/privacy) covers your account.
+
+## Uninstalling
+
+Remove each Proton account first (dashboard, or `logout <email>`), which signs
+out of Proton and deletes its local mail. Quit the app and delete it, then
+delete the data directory (`status` prints its path) and the
+`proton-mail-bridge-jmap` entry in the OS keychain. Remove the certificate
+from anywhere you chose to trust it. For the Flatpak,
+`flatpak uninstall --delete-data com.squarecows.ProtonMailBridgeJMAP` removes
+the app and its data. Windows steps are in
+[packaging/windows/README.md](packaging/windows/README.md).
+
 ## Development
 
 ```sh
