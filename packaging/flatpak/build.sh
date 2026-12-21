@@ -83,6 +83,22 @@ docker run --rm --privileged \
             rm -rf \"\$HOME/.var/app/\$app\"
             run init
             run status
+            # Setting the dashboard password needs a terminal, which script
+            # provides. Input typed before a prompt is discarded, so wait for
+            # each one to appear. exec, because flatpak leaves the process group
+            # of a shell without job control and could not read the terminal.
+            log=\"\$(mktemp)\"
+            prompted() {
+                for _ in \$(seq 60); do
+                    grep -q \"\$1\" \"\$log\" && { sleep 1; return; }
+                    sleep 1
+                done
+                return 1
+            }
+            { prompted \"New admin UI password\" && echo smoke-test-password &&
+                prompted Repeat && echo smoke-test-password; sleep 2; } |
+                timeout 150 script -qefc \"exec flatpak run \$app admin-password\" \"\$log\"
+            grep -q \"Admin UI password set\" \"\$log\"
             # The JMAP port, served inside the sandbox, reached from outside.
             run serve & pid=\$!
             for _ in \$(seq 60); do

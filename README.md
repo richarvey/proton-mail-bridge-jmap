@@ -122,7 +122,21 @@ a Homebrew cask in `richarvey/homebrew-tap`, which puts the CLI on PATH), a
 Windows zip (signed through SignPath Foundation once the project is
 accepted), a Linux tarball and a Flatpak, whose command is the tray app with
 no arguments and the CLI with any:
-`flatpak run com.squarecows.ProtonMailBridgeJMAP token list`. Build the macOS
+`flatpak run com.squarecows.ProtonMailBridgeJMAP token list`. To set the
+dashboard password in the Flatpak:
+
+```sh
+flatpak run com.squarecows.ProtonMailBridgeJMAP admin-password
+```
+
+To type `proton-mail-bridge-jmap admin-password` as in the rest of this README,
+add this alias to your shell profile:
+
+```sh
+alias proton-mail-bridge-jmap='flatpak run com.squarecows.ProtonMailBridgeJMAP'
+```
+
+Build the macOS
 app yourself with `packaging/macos/package.sh`, and the Flatpak with
 `packaging/flatpak/build.sh`.
 

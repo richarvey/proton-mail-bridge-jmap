@@ -61,8 +61,8 @@ pub fn master_key(cli: &Cli, dir: &Path) -> Result<MasterKey> {
         return Ok(key);
     }
     bail!(
-        "no master key: run `{} init`, or set PMBJ_KEY_FILE or PMBJ_PASSPHRASE",
-        pmbj_common::APP_NAME
+        "no master key: run `{}`, or set PMBJ_KEY_FILE or PMBJ_PASSPHRASE",
+        pmbj_common::cli_command("init")
     )
 }
 

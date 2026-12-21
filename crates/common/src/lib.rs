@@ -32,6 +32,20 @@ pub fn user_agent() -> String {
     format!("{APP_NAME}/{APP_VERSION} (unofficial; +{PROJECT_URL})")
 }
 
+/// How to type a CLI command (`args`) on this installation, for messages. A
+/// Flatpak has no short command on PATH: its app id runs the CLI.
+#[must_use]
+pub fn cli_command(args: &str) -> String {
+    cli_command_for(std::env::var("FLATPAK_ID").ok().as_deref(), args)
+}
+
+fn cli_command_for(flatpak_id: Option<&str>, args: &str) -> String {
+    match flatpak_id {
+        Some(id) if !id.is_empty() => format!("flatpak run {id} {args}"),
+        _ => format!("{APP_NAME} {args}"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -51,5 +65,17 @@ mod tests {
         assert!(ua.starts_with("proton-mail-bridge-jmap/"));
         assert!(ua.contains("unofficial"));
         assert!(ua.contains(PROJECT_URL));
+    }
+
+    #[test]
+    fn cli_command_fits_the_installation() {
+        assert_eq!(
+            cli_command_for(None, "admin-password"),
+            "proton-mail-bridge-jmap admin-password"
+        );
+        assert_eq!(
+            cli_command_for(Some("com.example.App"), "admin-password"),
+            "flatpak run com.example.App admin-password"
+        );
     }
 }

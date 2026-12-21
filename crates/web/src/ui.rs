@@ -8,7 +8,7 @@ use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
 use serde::Deserialize;
 
-use crate::html::{form_page, problem, secure};
+use crate::html::{esc, form_page, problem, secure};
 use crate::icons::Icon;
 use crate::session::{Admin, Local, clear_cookie, set_cookie};
 use crate::{WebState, accounts, dashboard, tokens};
@@ -84,10 +84,11 @@ async fn login_page(_l: Local, State(st): State<WebState>) -> Response {
         format!(
             r#"<p class="lead">First, choose a password to protect this dashboard.</p>
 <section class="card"><p>On the computer running the bridge, open a terminal and run:</p>
-<pre class="copy">{} admin-password</pre>
+<pre class="copy">{}</pre>
 <p>Once that’s done, come back and reload this page.</p>
+<p class="hint">Using the tray app? Choose “Open dashboard” from its menu and it signs you in without a password.</p>
 <p><a class="button" href="/admin/login">{}Reload</a></p></section>"#,
-            pmbj_common::APP_NAME,
+            esc(&pmbj_common::cli_command("admin-password")),
             Icon::Sync.svg()
         )
     };
