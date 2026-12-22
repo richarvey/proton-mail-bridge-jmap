@@ -1,7 +1,7 @@
 Download the latest version from the [releases page](https://github.com/richarvey/proton-mail-bridge-jmap/releases/latest). Each file has a `.sha256` beside it to check it against.
 
 > [!NOTE]
-> **The macOS and Windows apps are not signed yet**, so your system will warn you the first time you open them. Only go past the warning for files from the releases page above.
+> **The Windows app is not signed yet**, so Windows will warn you the first time you open it. Only go past the warning for a file from the releases page above.
 
 ## macOS
 
@@ -13,7 +13,7 @@ Open the `.dmg` and drag the app to Applications, or use [Homebrew](https://brew
 brew install --cask richarvey/tap/proton-mail-bridge-jmap
 ```
 
-The first time you open it, macOS will stop it. Go to **System Settings → Privacy & Security** and choose **Open Anyway**.
+The app is signed and notarised by Apple from version 0.1.1. It lives in the menu bar, with no Dock icon.
 
 ## Windows
 

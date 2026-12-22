@@ -27,10 +27,6 @@ cask "proton-mail-bridge-jmap" do
   caveats <<~EOS
     Unofficial: not made or endorsed by Proton AG.
 
-    The app is not signed by Apple yet, so macOS stops it the first time you
-    open it. Go to System Settings > Privacy & Security and choose
-    "Open Anyway". Do this before using the command-line tool.
-
     The app lives in the menu bar; the `proton-mail-bridge-jmap` command
     uses the same data. Your mail database is kept in
       ~/Library/Application Support/proton-mail-bridge-jmap

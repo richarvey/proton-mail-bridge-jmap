@@ -98,8 +98,7 @@ packaging/homebrew/update-tap.sh ../homebrew-tap
 ```
 
 It fills in `packaging/homebrew/proton-mail-bridge-jmap.rb` from the released
-DMG; check, commit and push the tap. Once the app is signed and notarised,
-take the "Open Anyway" caveat out of the cask.
+DMG; check, commit and push the tap.
 
 ## Flatpak
 

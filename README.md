@@ -82,8 +82,9 @@ nothing else to run.
 | **Server** | [Command line or Docker](https://github.com/richarvey/proton-mail-bridge-jmap/wiki/Running-a-server) |
 
 > [!NOTE]
-> **The macOS and Windows apps are not signed yet**, so your system will warn
-> you the first time you open them. [Installing](https://github.com/richarvey/proton-mail-bridge-jmap/wiki/Installing) explains what to do.
+> **The Windows app is not signed yet**, so Windows will warn you the first time
+> you open it. [Installing](https://github.com/richarvey/proton-mail-bridge-jmap/wiki/Installing) explains what to do. The macOS app is
+> signed and notarised by Apple.
 
 Then add your Proton account in the dashboard and
 [connect a mail app](https://github.com/richarvey/proton-mail-bridge-jmap/wiki/Connect-a-mail-app).
