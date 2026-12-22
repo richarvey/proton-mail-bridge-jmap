@@ -9,8 +9,8 @@ Run it by hand (Actions → release → Run workflow) to try a build; push a
 |---|---|---|
 | macOS (universal) | `Proton-Mail-Bridge-JMAP-<v>-macos.dmg` | Developer ID, notarised and stapled |
 | Windows x64 | `proton-mail-bridge-jmap-<v>-windows-x64.zip` | SignPath Foundation (Authenticode) |
-| Linux x86_64 | `proton-mail-bridge-jmap-<v>-linux-amd64.tar.gz` | – |
-| Linux x86_64 | `proton-mail-bridge-jmap-<v>-linux-amd64.flatpak` | – |
+| Linux x86_64 and ARM | `proton-mail-bridge-jmap-<v>-linux-{amd64,arm64}.tar.gz` | – |
+| Linux x86_64 and ARM | `proton-mail-bridge-jmap-<v>-linux-{amd64,arm64}.flatpak` | – |
 
 Each signing step is skipped, with a warning in the run, until its secrets
 exist.
@@ -108,7 +108,7 @@ take the "Open Anyway" caveat out of the cask.
 and use it with:
 
 ```sh
-flatpak install --user proton-mail-bridge-jmap-<v>-linux-amd64.flatpak
+flatpak install --user proton-mail-bridge-jmap-<v>-linux-<arch>.flatpak
 flatpak run com.squarecows.ProtonMailBridgeJMAP              # the tray app
 flatpak run com.squarecows.ProtonMailBridgeJMAP token list   # the CLI
 alias proton-mail-bridge-jmap='flatpak run com.squarecows.ProtonMailBridgeJMAP'

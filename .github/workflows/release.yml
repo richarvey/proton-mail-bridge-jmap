@@ -7,7 +7,8 @@
 #            MACOS_* secrets exist (packaging/macos/package.sh)
 #   Windows  zip of the tray app and the CLI, Authenticode-signed by SignPath
 #            once the SIGNPATH_* variables and secret exist
-#   Linux    tarball of both binaries, and a Flatpak bundle
+#   Linux    tarball of both binaries, and a Flatpak bundle, each for
+#            x86_64 (amd64) and ARM (arm64)
 #
 # A v* tag also makes a draft GitHub release with every file and its
 # .sha256, to check and publish by hand. See docs/releasing.md.
@@ -195,7 +196,12 @@ jobs:
           if-no-files-found: error
 
   linux:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
       - name: Build
@@ -205,7 +211,7 @@ jobs:
           cargo build --release --locked -p proton-mail-bridge-jmap --features keychain
           cargo test --locked -p proton-mail-bridge-jmap-desktop -p pmbj-keychain
           version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
-          name="proton-mail-bridge-jmap-$version-linux-amd64"
+          name="proton-mail-bridge-jmap-$version-linux-${{ matrix.arch }}"
           mkdir -p "dist/linux/$name"
           cp target/release/proton-mail-bridge-jmap-desktop target/release/proton-mail-bridge-jmap \
             LICENSE NOTICE PRIVACY.md packaging/linux/proton-mail-bridge-jmap-desktop.desktop "dist/linux/$name/"
@@ -214,19 +220,24 @@ jobs:
           (cd dist/linux && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
       - uses: actions/upload-artifact@v7
         with:
-          name: linux
+          name: linux-${{ matrix.arch }}
           path: dist/linux/*
           if-no-files-found: error
 
   flatpak:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
       - name: Build and smoke-test
         run: packaging/flatpak/build.sh
       - uses: actions/upload-artifact@v7
         with:
-          name: flatpak
+          name: flatpak-${{ matrix.arch }}
           path: dist/linux/*
           if-no-files-found: error
 
@@ -240,7 +251,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          pattern: "{macos,windows,linux,flatpak}"
+          pattern: "{macos,windows,linux-*,flatpak-*}"
           path: dist
           merge-multiple: true
       - name: Draft the GitHub release

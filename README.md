@@ -78,7 +78,7 @@ nothing else to run.
 |---|---|
 | **macOS** | [Download the DMG](https://github.com/richarvey/proton-mail-bridge-jmap/releases/latest), or `brew install --cask richarvey/tap/proton-mail-bridge-jmap` |
 | **Windows** | [Download the zip](https://github.com/richarvey/proton-mail-bridge-jmap/releases/latest) |
-| **Linux** | [Download the Flatpak or tarball](https://github.com/richarvey/proton-mail-bridge-jmap/releases/latest) |
+| **Linux** | [Download the Flatpak or tarball](https://github.com/richarvey/proton-mail-bridge-jmap/releases/latest), for PCs (`amd64`) or ARM (`arm64`) |
 | **Server** | [Command line or Docker](https://github.com/richarvey/proton-mail-bridge-jmap/wiki/Running-a-server) |
 
 > [!NOTE]

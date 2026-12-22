@@ -23,10 +23,14 @@ The first time you open it, macOS will stop it. Go to **System Settings → Priv
 
 The app has no window. Look for its icon in the notification area.
 
+## Linux: which file?
+
+Most PCs need the files ending in **`amd64`**. Take **`arm64`** for ARM machines, such as a 64-bit Raspberry Pi. If `uname -m` prints `aarch64`, that's `arm64`.
+
 ## Linux: Flatpak
 
 ```sh
-flatpak install --user ./proton-mail-bridge-jmap-*-linux-amd64.flatpak
+flatpak install --user ./proton-mail-bridge-jmap-*-linux-*.flatpak
 flatpak run com.squarecows.ProtonMailBridgeJMAP
 ```
 
